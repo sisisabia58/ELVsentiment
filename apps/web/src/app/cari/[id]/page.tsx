@@ -28,6 +28,7 @@ export async function CariDetailPageBody({ id }: { id: string }) {
         reviewEnabled={pantauFilterTriageEnabled()}
         reviewProjectId={workspace.project?.id ?? null}
         reviewProjectName={workspace.project?.name ?? null}
+        activeProjectId={workspace.project?.id ?? null}
       />
     </Frame>
   );

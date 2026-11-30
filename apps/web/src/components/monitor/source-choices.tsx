@@ -13,8 +13,14 @@ export function SourceChoices(props: {
   selected: SourceId[];
   onChange: (next: SourceId[]) => void;
 }) {
+  const noneAvailable = ALL_SOURCES.every((source) => !props.credentials[source]);
   return (
     <>
+      {noneAvailable ? (
+        <p className="mb-2 rounded-lg bg-surface-subtle px-3 py-2 text-sm text-muted-foreground">
+          Belum ada sumber yang bisa dipilih saat ini. Anda bisa melanjutkan; sumber dapat diaktifkan nanti.
+        </p>
+      ) : null}
       {ALL_SOURCES.map((source) => {
         const available = Boolean(props.credentials[source]);
         const label = SOURCE_NAME[source];
@@ -36,10 +42,14 @@ export function SourceChoices(props: {
                 );
               }}
             />
-            <span>{label}</span>
-            {available ? null : (
-              <span>{`Sumber ${label} sedang tidak tersedia, kami sedang memperbaikinya.`}</span>
-            )}
+            <span className="min-w-0">
+              <span className="block">{label}</span>
+              {available ? null : (
+                <span className="block text-xs text-muted-foreground">
+                  {`Sumber ${label} sedang tidak tersedia, kami sedang memperbaikinya.`}
+                </span>
+              )}
+            </span>
           </label>
         );
       })}

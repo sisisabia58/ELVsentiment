@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useActionState, useEffect, useState } from "react";
+import { useActionState, useEffect, useState, type ChangeEvent } from "react";
 import { useRouter } from "next/navigation";
 import { CircleAlert, Eye, Gauge, ShieldCheck } from "lucide-react";
 import type { AuthFormState } from "@/components/auth-form";
@@ -9,7 +9,7 @@ import { isLockoutMessage, LOCKOUT_CLIENT_CLOCK_REFRESH_MS, lockoutRefreshPlan, 
 import { Wordmark } from "./bits";
 
 const BENEFITS = [
-  { icon: Eye, text: "Pantau sebutan merek Anda di X dan Threads dari satu dasbor." },
+  { icon: Eye, text: "Pantau sebutan merek Anda di X, Threads, Instagram, dan TikTok dari satu dasbor." },
   { icon: Gauge, text: "Penilaian otomatis memilah sentimen positif, netral, dan negatif." },
   { icon: ShieldCheck, text: "Akses sumber dikelola oleh kami. Anda tidak perlu menghubungkan akun." },
 ];
@@ -74,6 +74,7 @@ export function AuthScreen(props: {
     };
   }, [attemptId, banner, dismissedAttempt, props.lockExpiresAt, refreshNonce, refreshRoute, state.error, state.lockExpiresAt]);
   const passwordAutoComplete = props.mode === "sign-up" ? "new-password" : "current-password";
+  const [email, setEmail] = useState("");
   return (
     <main className="min-h-screen bg-background lg:grid lg:grid-cols-2 lg:bg-surface">
       <div className="hidden bg-info-bg lg:flex lg:flex-col lg:justify-center lg:px-12 lg:py-16">
@@ -107,7 +108,7 @@ export function AuthScreen(props: {
               </div>
             ) : null}
             {props.mode === "sign-up" ? <Field id="name" name="name" label="Nama" type="text" autoComplete="name" placeholder="Nama Anda" /> : null}
-            <Field id="email" name="email" label="Email" type="email" autoComplete="email" placeholder="nama@merekanda.id" />
+            <Field id="email" name="email" label="Email" type="email" autoComplete="email" placeholder="nama@merekanda.id" value={email} onChange={(event) => setEmail(event.target.value)} />
             <Field
               id="password"
               name="password"
@@ -149,6 +150,8 @@ function Field(props: {
   type: string;
   autoComplete: string;
   placeholder: string;
+  value?: string;
+  onChange?: (event: ChangeEvent<HTMLInputElement>) => void;
 }) {
   return (
     <div>
@@ -161,6 +164,8 @@ function Field(props: {
         type={props.type}
         autoComplete={props.autoComplete}
         placeholder={props.placeholder}
+        value={props.value}
+        onChange={props.onChange}
         required
         className="h-11 w-full rounded-lg border border-input-border bg-surface px-3 text-sm text-foreground"
       />

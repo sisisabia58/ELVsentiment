@@ -33,8 +33,9 @@ export function cariAiProvider(env: Env = process.env): string {
 }
 
 // Summary, stance, quotes, themes, and Q&A stay off the page while the
-// provider is demo or unset. The worker may still store a zero-cost demo
+// provider is demo, off, or unset. The worker may still store a zero-cost demo
 // summary; it is shown only after a non-demo provider is selected.
 export function cariAiUiEnabled(env: Env = process.env): boolean {
-  return cariAiProvider(env) !== "demo";
+  const provider = cariAiProvider(env).toLocaleLowerCase("en-US");
+  return provider !== "demo" && provider !== "off";
 }

@@ -84,6 +84,17 @@ it("prevents routing when Pantau cannot admit the post", async () => {
   expect(await screen.findByText("Unggahan ini tidak memenuhi syarat untuk proyek aktif.")).toBeTruthy();
   expect(choice("Perlu perhatian").disabled).toBe(true);
   expect(choice("Belum yakin").disabled).toBe(true);
+  expect(screen.getByRole("link", { name: "Periksa pengaturan proyek" }).getAttribute("href")).toBe(
+    "/proyek/project/pengaturan",
+  );
+});
+
+it("offers a Cari-import project when Pantau triage is disabled for the active project", async () => {
+  vi.mocked(readCariReviewAction).mockResolvedValue({ ok: false, error: "disabled" });
+  open();
+  expect(await screen.findByText(/Tinjauan Pantau belum aktif/)).toBeTruthy();
+  expect(choice("Buat proyek dengan impor")).toBeTruthy();
+  expect(screen.queryByRole("link", { name: "Periksa pengaturan proyek" })).toBeNull();
 });
 
 it("uses the search to start project onboarding when there is no active project", async () => {

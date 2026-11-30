@@ -275,6 +275,22 @@ describe("SearchDetail", () => {
     expect(screen.queryByText("Tanya hasil ini")).toBeNull();
   });
 
+  it("does not reserve an AI column when a search with results skipped its summary", () => {
+    const done = finishedSnapshot();
+    done.search.summaryStatus = "skipped";
+    render(<SearchDetail initialSnapshot={done} aiEnabled />);
+    expect(screen.queryByRole("complementary")).toBeNull();
+    expect(screen.queryByText("Tanya hasil ini")).toBeNull();
+    expect(screen.getByText(done.results[0].text)).toBeTruthy();
+  });
+
+  it("opens the active project instead of offering to create a duplicate", () => {
+    const done = finishedSnapshot();
+    render(<SearchDetail initialSnapshot={done} activeProjectId="p1" />);
+    expect(screen.getByRole("link", { name: "Buka proyek" }).getAttribute("href")).toBe("/dasbor?proyek=p1");
+    expect(screen.queryByRole("button", { name: "Pantau sebagai proyek" })).toBeNull();
+  });
+
   it("hides the summary until a non-demo provider is selected", () => {
     const done = finishedSnapshot();
     done.search.summaryStatus = "done";
@@ -316,7 +332,7 @@ describe("SearchDetail", () => {
     expect(body.indexOf("Ringkasan rahasia")).toBeLessThan(body.indexOf("Bagaimana percakapannya"));
     expect(body.indexOf("Ringkasan rahasia")).toBeLessThan(body.indexOf("antrean barayam ciledug tadi malem"));
     expect(body.indexOf("antrean barayam ciledug tadi malem")).toBeLessThan(body.indexOf("Tanya hasil ini"));
-    expect(screen.getByRole("complementary").classList.contains("lg:col-start-2")).toBe(true);
+    expect(screen.getByRole("complementary", { name: "Ringkasan AI" }).classList.contains("lg:col-start-2")).toBe(true);
   });
 
   it("shows each quote link once", () => {
@@ -342,7 +358,7 @@ describe("SearchDetail", () => {
   it("shows the command receipt, progress before completion, and results after", () => {
     vi.stubGlobal("fetch", vi.fn(() => new Promise(() => {})));
     const { rerender } = render(<SearchDetail initialSnapshot={snapshot()} />);
-    expect(screen.getByText(/cari "barayam"/)).toBeTruthy();
+    expect(screen.getByRole("heading", { level: 1, name: /cari "barayam"/ })).toBeTruthy();
     expect(screen.getByText(/Sedang berjalan/)).toBeTruthy();
     expect(screen.getByText("Mencari sumber")).toBeTruthy();
     expect(screen.getByText("Hasil")).toBeTruthy();
@@ -548,7 +564,7 @@ describe("SearchScreen", () => {
       expect(text, phrase).not.toContain(phrase);
     }
     expect(screen.queryByText("campuran")).toBeNull();
-    expect(screen.getByText("Cari di hingga 8 sumber")).toBeTruthy();
+    expect(screen.getByText("Cari hingga 8 sumber")).toBeTruthy();
     expect(screen.getByText("Baca komentar teratas")).toBeTruthy();
     expect(screen.getByText(/Balasan pada 3 pos teratas tiap sumber/)).toBeTruthy();
     expect(screen.queryByText(/paling disukai ikut diambil/)).toBeNull();
@@ -564,7 +580,7 @@ describe("SearchScreen", () => {
   it("describes and illustrates only the launch sources", () => {
     render(<SearchScreen history={[]} now="2026-11-16T10:00:00Z" />);
     expect(screen.getByText("Hingga 8 sumber · hasil dalam ±30 detik")).toBeTruthy();
-    expect(screen.getByText("Cari di hingga 8 sumber")).toBeTruthy();
+    expect(screen.getByText("Cari hingga 8 sumber")).toBeTruthy();
     expect(
       screen.getByText(
         "Threads, Instagram, TikTok, YouTube, Facebook, Reddit, LinkedIn, dan X. Facebook hanya mendukung tagar. Instagram dan X menggunakan indeks dengan cakupan terbatas.",

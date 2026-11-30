@@ -1,8 +1,10 @@
 "use client";
 
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ArrowRight, MessageSquareText, Search, Sparkles } from "lucide-react";
+import { projectHref } from "@/monitor/links";
 import {
   DATE_LABEL,
   DEFAULT_FILTERS,
@@ -81,14 +83,14 @@ function SearchBody(props: {
 }) {
   const snapshot = props.snapshot;
   if (snapshot.results.length === 0) return null;
-  const showSummary = props.aiEnabled && !props.running;
+  const showSummary = props.aiEnabled && !props.running && snapshot.search.summaryStatus !== "skipped";
   const summaryStatus = snapshot.search.summaryStatus === "pending" ? "failed" : snapshot.search.summaryStatus;
   return (
     <div className={showSummary
       ? "mt-5 min-w-0 lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,340px)] lg:items-start lg:gap-5"
       : "mt-5 min-w-0"}>
       {showSummary ? (
-        <aside className="cari-reveal mb-5 min-w-0 lg:col-start-2 lg:row-start-1 lg:mb-0">
+        <aside aria-label="Ringkasan AI" className="cari-reveal mb-5 min-w-0 lg:col-start-2 lg:row-start-1 lg:mb-0">
           <AiSummary
             ai={snapshot.ai}
             summaryStatus={summaryStatus}
@@ -177,6 +179,7 @@ export function SearchDetail(props: {
   reviewEnabled?: boolean;
   reviewProjectId?: string | null;
   reviewProjectName?: string | null;
+  activeProjectId?: string | null;
 }) {
   const { snapshot, stale, refresh } = useSearchPoll(
     props.initialSnapshot.search.id,
@@ -307,34 +310,43 @@ export function SearchDetail(props: {
         <div className="flex min-w-0 items-start gap-2.5">
           <span aria-hidden="true" className="shrink-0 font-mono font-semibold text-primary">$</span>
           <div className="min-w-0">
-            <h2 className="wrap-anywhere text-base font-semibold tracking-tight sm:text-lg">cari &quot;{search.query}&quot;</h2>
+            <h1 className="wrap-anywhere text-base font-semibold tracking-tight sm:text-lg">cari &quot;{search.query}&quot;</h1>
             <p className="mt-1 wrap-anywhere text-sm text-muted-foreground">{filterSummary(search.filters)}</p>
           </div>
         </div>
         <div className="mt-3 flex min-w-0 flex-wrap items-center justify-between gap-2">
           <p className="min-w-0 wrap-anywhere text-sm text-muted-foreground">{receipt.join(" · ")}</p>
           {!running ? (
-            <button
-              type="button"
-              className="workspace-feedback inline-flex min-h-11 min-w-11 items-center rounded-lg border border-border px-3 text-sm font-medium text-foreground hover:bg-surface-subtle"
-              onClick={() => {
-                void (async () => {
-                  setMonitorError(null);
-                  try {
-                    const result = await monitorAsProjectAction(search.id);
-                    if (result.ok) {
-                      router.push(result.href);
-                      return;
+            props.activeProjectId ? (
+              <Link
+                href={projectHref("/dasbor", props.activeProjectId)}
+                className="workspace-feedback inline-flex min-h-11 min-w-11 items-center rounded-lg border border-border px-3 text-sm font-medium text-foreground hover:bg-surface-subtle"
+              >
+                Buka proyek
+              </Link>
+            ) : (
+              <button
+                type="button"
+                className="workspace-feedback inline-flex min-h-11 min-w-11 items-center rounded-lg border border-border px-3 text-sm font-medium text-foreground hover:bg-surface-subtle"
+                onClick={() => {
+                  void (async () => {
+                    setMonitorError(null);
+                    try {
+                      const result = await monitorAsProjectAction(search.id);
+                      if (result.ok) {
+                        router.push(result.href);
+                        return;
+                      }
+                      setMonitorError("Proyek belum bisa disiapkan. Coba lagi.");
+                    } catch {
+                      setMonitorError("Proyek belum bisa disiapkan. Coba lagi.");
                     }
-                    setMonitorError("Proyek belum bisa disiapkan. Coba lagi.");
-                  } catch {
-                    setMonitorError("Proyek belum bisa disiapkan. Coba lagi.");
-                  }
-                })();
-              }}
-            >
-              Pantau sebagai proyek
-            </button>
+                  })();
+                }}
+              >
+                Pantau sebagai proyek
+              </button>
+            )
           ) : null}
         </div>
       </section>
@@ -448,7 +460,7 @@ export function SearchScreen(props: { history: SearchHistoryRow[]; now: string; 
             >
               <PlatformTile platform={LAUNCH_PLATFORMS[index] ?? "threads"} size={32} />
               <span className="min-w-0 flex-1">
-                <span className="block wrap-anywhere text-sm font-semibold text-foreground">{example.query}</span>
+                <span className="block min-h-10 wrap-anywhere text-sm font-semibold text-foreground line-clamp-2">{example.query}</span>
                 <span className="block text-[12px] text-muted-foreground">{example.label}</span>
               </span>
               <ArrowRight className="size-4 shrink-0 text-muted-foreground group-hover:text-primary" aria-hidden="true" />
@@ -459,7 +471,7 @@ export function SearchScreen(props: { history: SearchHistoryRow[]; now: string; 
           {[
             {
               icon: Search,
-              title: `Cari di hingga ${LAUNCH_PLATFORMS.length} sumber`,
+              title: `Cari hingga ${LAUNCH_PLATFORMS.length} sumber`,
               body: `${LAUNCH_SOURCE_SUMMARY}. Facebook hanya mendukung tagar. Instagram dan X menggunakan indeks dengan cakupan terbatas.`,
             },
             {

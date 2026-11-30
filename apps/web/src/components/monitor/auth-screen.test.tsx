@@ -20,6 +20,22 @@ afterEach(() => {
 const stale = "Terlalu banyak percobaan. Coba lagi dalam 15 menit.";
 
 describe("sign-in lockout banner on the screen", () => {
+  it("names every launch source in the benefits copy", () => {
+    render(
+      <AuthScreen
+        title="Masuk ke Sentiment Monitor"
+        lede="Masuk untuk melihat sentimen merek Anda hari ini."
+        action={async () => ({ error: null })}
+        submitLabel="Masuk"
+        alternateHref="/daftar"
+        alternatePrompt="Belum punya akun?"
+        alternateLabel="Daftar"
+        mode="sign-in"
+      />,
+    );
+    expect(screen.getByText(/X, Threads, Instagram, dan TikTok/)).toBeTruthy();
+  });
+
   it("shows the banner from a still-active server expiry", () => {
     render(
       <AuthScreen
@@ -94,6 +110,27 @@ describe("sign-in lockout banner on the screen", () => {
     );
     expect(screen.getByRole("alert").textContent).toContain("Coba lagi dalam 5 menit");
     expect(screen.getByRole("alert").textContent).not.toContain("15 menit");
+  });
+
+  it("keeps the email after a failed sign-in", async () => {
+    render(
+      <AuthScreen
+        title="Masuk ke Sentiment Monitor"
+        lede="Masuk untuk melihat sentimen merek Anda hari ini."
+        action={async () => ({ error: "Email atau kata sandi salah." })}
+        submitLabel="Masuk"
+        alternateHref="/daftar"
+        alternatePrompt="Belum punya akun?"
+        alternateLabel="Daftar"
+        mode="sign-in"
+      />,
+    );
+    fireEvent.change(screen.getByLabelText("Email"), { target: { value: "rina@example.com" } });
+    fireEvent.change(screen.getByLabelText("Kata sandi"), { target: { value: "salah-sekali" } });
+    fireEvent.submit(document.querySelector("form")!);
+    await waitFor(() => expect(screen.getByRole("alert").textContent).toContain("salah"));
+    expect((screen.getByLabelText("Email") as HTMLInputElement).value).toBe("rina@example.com");
+    expect((screen.getByLabelText("Kata sandi") as HTMLInputElement).value).toBe("");
   });
 
   it("shows the sign-in action's lock message when the browser clock is ahead of that expiry", async () => {

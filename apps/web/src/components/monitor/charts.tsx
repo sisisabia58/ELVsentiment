@@ -82,6 +82,20 @@ export function TrendChart(props: { points: ChartPoint[]; periodLabel: string })
       {!table && gaps.length > 0 ? (
         <p className="mt-2 text-xs text-muted-foreground">Tidak ada data: {gaps.map((point) => point.label).join(", ")}</p>
       ) : null}
+      {!table ? (
+        <ul aria-label="Legenda tren sentimen" className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
+          {[
+            { label: "Positif", color: COLORS.positif },
+            { label: "Netral", color: COLORS.netral },
+            { label: "Negatif", color: COLORS.negatif },
+          ].map((item) => (
+            <li key={item.label} className="inline-flex items-center gap-1.5">
+              <span aria-hidden="true" className="size-2 rounded-full" style={{ background: item.color }} />
+              {item.label}
+            </li>
+          ))}
+        </ul>
+      ) : null}
     </div>
   );
 }
@@ -97,16 +111,18 @@ export function CompositionChart(props: { positif: number; netral: number; negat
   return (
     <div>
       <div className="h-[220px]" role="img" aria-label="Komposisi sentimen">
-        <ResponsiveContainer width="100%" height="100%">
-          <PieChart>
-            <Pie data={data} dataKey="value" nameKey="name" innerRadius={58} outerRadius={80} stroke="none">
-              {data.map((entry) => (
-                <Cell key={entry.name} fill={entry.fill} />
-              ))}
-            </Pie>
-            <Tooltip />
-          </PieChart>
-        </ResponsiveContainer>
+        <div inert={true} className="h-full">
+          <ResponsiveContainer width="100%" height="100%">
+            <PieChart>
+              <Pie data={data} dataKey="value" nameKey="name" innerRadius={58} outerRadius={80} stroke="none">
+                {data.map((entry) => (
+                  <Cell key={entry.name} fill={entry.fill} />
+                ))}
+              </Pie>
+              <Tooltip />
+            </PieChart>
+          </ResponsiveContainer>
+        </div>
       </div>
       <ul className="mt-2 space-y-1 text-sm">
         {legend.map((entry) => (

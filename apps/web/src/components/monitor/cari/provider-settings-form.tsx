@@ -89,7 +89,7 @@ function ProviderRow(props: {
           Penyedia
           <select
             aria-label={`Provider ${label}`}
-            className="h-9 rounded-md border border-border bg-surface px-2 text-sm text-foreground"
+            className="h-11 rounded-md border border-border bg-surface px-2 text-sm text-foreground"
             value={provider}
             onChange={(event) => chooseProvider(event.target.value as ProviderId)}
           >
@@ -105,7 +105,7 @@ function ProviderRow(props: {
       <div className="mt-2 flex items-center gap-3">
         <button
           type="button"
-          className="h-9 rounded-md border border-border px-3 text-sm font-medium text-foreground disabled:opacity-50"
+          className="h-11 rounded-md border border-border px-3 text-sm font-medium text-foreground disabled:opacity-50"
           onClick={submit}
           disabled={!supported || saving}
         >

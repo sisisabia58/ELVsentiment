@@ -171,7 +171,7 @@ export function AskPanel(props: {
             <button
               key={suggestion}
               type="button"
-              className="rounded-full border border-border px-3 py-1 text-[12px] text-foreground"
+              className="min-h-11 min-w-11 rounded-full border border-border px-3 py-2 text-[12px] text-foreground"
               onClick={() => setText(suggestion)}
             >
               {suggestion}

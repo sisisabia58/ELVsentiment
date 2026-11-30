@@ -219,6 +219,42 @@ function expectFortyFour(element: Element | null | undefined) {
   expect(className).toMatch(/min-w-\[44px\]|min-w-11|w-full/);
 }
 
+describe("dashboard cari navigation and source filters", () => {
+  it("keeps the Cari section on the dashboard when search is enabled", () => {
+    const { rerender } = render(
+      <DashboardScreen
+        {...base}
+        brandName="Ayam Geprek Pak Gembus"
+        projectId="p1"
+        cariEnabled
+        collection={null}
+      />,
+    );
+    expect(screen.getByRole("link", { name: "Cari sekarang" }).getAttribute("href")).toBe("/cari");
+    expect(screen.getByText("Kredit pencarian")).toBeTruthy();
+
+    rerender(<DashboardScreen {...base} brandName="Ayam Geprek Pak Gembus" projectId="p1" collection={null} />);
+    expect(screen.queryByRole("link", { name: "Cari sekarang" })).toBeNull();
+  });
+
+  it("links each available source without hiding the all-sources link", () => {
+    render(
+      <DashboardScreen
+        {...base}
+        brandName="Ayam Geprek Pak Gembus"
+        projectId="p1"
+        sources={["x", "threads"]}
+        collection={null}
+      />,
+    );
+    expect(screen.getByRole("link", { name: "Semua sumber" })).toBeTruthy();
+    const x = screen.getByRole("link", { name: "X (Twitter)" });
+    const threads = screen.getByRole("link", { name: "Threads" });
+    expect(x.getAttribute("href")).toContain("sumber=x");
+    expect(threads.getAttribute("href")).toContain("sumber=threads");
+  });
+});
+
 describe("dashboard touch targets at 390px", () => {
   it("gives range pills, Sumber, Semua sumber, and inline links a 44px target without a fixed width over 390", () => {
     const view = document.createElement("div");

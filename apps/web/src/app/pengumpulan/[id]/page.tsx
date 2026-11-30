@@ -22,8 +22,17 @@ async function Body({ params, searchParams }: { params: Promise<{ id: string }>;
         </div>
       ) : (
         <div className="mt-4">
-          <PageHeader title={job.label} subtitle={job.explanation} meta={formatWib(job.createdAt)} />
-          <p className="mt-4 text-sm text-muted-foreground">{job.kind === "manual" ? "Manual" : "Terjadwal"}</p>
+          <PageHeader title="Detail pengumpulan" subtitle={job.explanation} meta={formatWib(job.createdAt)} />
+          <dl className="mt-4 grid gap-1 text-sm">
+            <div className="flex gap-2">
+              <dt className="text-muted-foreground">Status:</dt>
+              <dd className="font-medium">{job.label}</dd>
+            </div>
+            <div className="flex gap-2">
+              <dt className="text-muted-foreground">Jenis:</dt>
+              <dd>{job.kind === "manual" ? "Manual" : "Terjadwal"}</dd>
+            </div>
+          </dl>
         </div>
       )}
     </Frame>

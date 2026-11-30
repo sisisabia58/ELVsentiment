@@ -1,6 +1,6 @@
 # sentiment-monitor
 
-Monitor-only dashboard for Indonesian SME brand mentions on X and Threads. The product stores candidates, Jev scores, and owner corrections. It does not draft replies, post, or send external alerts.
+Monitor-only dashboard for Indonesian SME brand mentions on X, Threads, Instagram, and TikTok. The product stores candidates, Jev scores, and owner corrections. It does not draft replies, post, or send external alerts.
 
 The web stack and the Harken worker split in `docs/superpowers/plans/2026-11-01-sentiment-monitor-mvp.md` are a recommendation. Do not start the tasks until the CTO and the user accept that recommendation or replace the file paths.
 
@@ -35,9 +35,9 @@ PYTHONPATH=eval apps/worker/.venv/bin/pytest eval -v
 
 Copy `.env.example` for local names. Do not commit a `.env` file. Production values are Railway service variables. Secret values are never printed. `format_log` replaces them with `[redacted]`.
 
-Names: `DATABASE_URL`, `CONFIG_DIR`, `WORKER_DATABASE_URL`, `MIGRATION_DATABASE_URL`, `APP_DB_PASSWORD`, `WORKER_DB_PASSWORD`, `SCRAPEATLAS_API_KEY`, `SCHEDULED_REQUESTS_ROLLING_24H`, `TYPESAFE_API_KEY`, `OPENROUTER_API_KEY`, `BACKUP_DESTINATION`, `X_MONTHLY_GLOBAL_POST_READS`, `X_MONTHLY_PER_CUSTOMER_POST_READS`, `THREADS_ROLLING_24H_RESERVE`, `SCHEDULE_MIN_INTERVAL_HOURS`, `MANUAL_MIN_INTERVAL_SECONDS`, `MAX_JOBS_PER_TICK`, `WORKER_POLL_SECONDS`, `WORKER_HEARTBEAT_STALE_SECONDS`, `WORKER_HEARTBEAT_LOG_SECONDS`, `SCORE_INTERVAL_SECONDS`.
+Names: `DATABASE_URL`, `CONFIG_DIR`, `WORKER_DATABASE_URL`, `MIGRATION_DATABASE_URL`, `APP_DB_PASSWORD`, `WORKER_DB_PASSWORD`, `SCRAPEATLAS_API_KEY`, `SCHEDULED_REQUESTS_ROLLING_24H`, `TYPESAFE_API_KEY`, `OPENROUTER_API_KEY`, `BACKUP_DESTINATION`, `X_MONTHLY_GLOBAL_POST_READS`, `X_MONTHLY_PER_CUSTOMER_POST_READS`, `THREADS_ROLLING_24H_RESERVE`, `SCHEDULE_MIN_INTERVAL_HOURS`, `MANUAL_MIN_INTERVAL_SECONDS`, `MAX_JOBS_PER_TICK`, `WORKER_POLL_SECONDS`, `WORKER_HEARTBEAT_STALE_SECONDS`, `WORKER_HEARTBEAT_LOG_SECONDS`, `SCORE_INTERVAL_SECONDS`, `PANTAU_FILTER_TRIAGE_ENABLED`.
 
-`SCORE_INTERVAL_SECONDS` is optional. It defaults to 20. The scoring loop sleeps that many seconds after a batch finds no pending mentions. Values below 5, above 3600, or not a number use 20. `npm run score` ignores it. See `docs/operator-scoring.md`.
+`SCORE_INTERVAL_SECONDS` is optional. It defaults to 20. The scoring loop sleeps that many seconds after a batch finds no pending mentions. Values below 5, above 3600, or not a number use 20. `npm run score` ignores it. See `docs/operator-scoring.md`. Run the loop as its own service with the web image: start `node dist/scoring/cli.js --loop` from `/app/apps/web`, using `TYPESAFE_API_KEY` and `WORKER_DATABASE_URL`. It scores mentions in projects that are **not** in the Pantau triage pilot; triage-enabled projects are scored by the worker’s Pantau triage queue.
 
 ### Cari sekarang (instant search)
 

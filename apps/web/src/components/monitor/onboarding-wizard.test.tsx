@@ -87,6 +87,26 @@ describe("onboarding wizard", () => {
     expect(x.checked).toBe(false);
   });
 
+  it("explains that onboarding can continue when no source is available", () => {
+    render(
+      wizard({
+        credentials: { x: false, threads: false, instagram: false, tiktok: false },
+        initial: { step: 3, brand: "qa", keywords: ["qa"], sources: [], schedule },
+      }),
+    );
+    expect(screen.getByText(/Belum ada sumber yang bisa dipilih saat ini/)).toBeTruthy();
+  });
+
+  it("names an empty source choice in the summary instead of leaving a blank line", () => {
+    render(
+      wizard({
+        credentials: { x: false, threads: false, instagram: false, tiktok: false },
+        initial: { step: 5, brand: "qa", keywords: ["qa"], sources: [], schedule },
+      }),
+    );
+    expect(screen.getByText("Belum ada sumber")).toBeTruthy();
+  });
+
   it("opens on the saved step with the saved draft", () => {
     render(
       wizard({
