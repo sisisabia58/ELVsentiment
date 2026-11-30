@@ -6,7 +6,7 @@ export const TEXT_MATCH_LABEL: Record<TextMatch, string> = {
   literal_match: "Cocok teks",
   no_literal_match: "Tidak cocok teks",
   unknown_text: "Belum pasti",
-  legacy_unassessed: "Belum dinilai (data lama)",
+  legacy_unassessed: "Cocok teks belum dinilai",
 };
 
 export function textMatchOf(statuses: readonly string[]): TextMatch {

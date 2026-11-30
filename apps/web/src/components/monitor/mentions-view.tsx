@@ -212,8 +212,8 @@ function FilterBar(props: {
           <input type="hidden" name="rentang" value={props.rangeKey} />
           {props.source ? <input type="hidden" name="sumber" value={props.source} /> : null}
           {props.sentiment ? <input type="hidden" name="sentimen" value={props.sentiment} /> : null}
-          <input name="q" defaultValue={props.query} placeholder="Cari sebutan" aria-label="Cari sebutan" className="h-11 w-0 min-w-0 flex-1 basis-full rounded-lg border border-input-border bg-surface px-3 text-sm sm:basis-0" />
-          <button type="submit" className="h-11 rounded-lg bg-primary px-4 text-sm font-medium text-primary-foreground">Cari</button>
+          <input name="q" defaultValue={props.query} placeholder="Cari sebutan" aria-label="Cari sebutan" className="h-11 w-0 min-w-0 flex-1 rounded-lg border border-input-border bg-surface px-3 text-sm" />
+          <button type="submit" className="h-11 shrink-0 rounded-lg bg-primary px-4 text-sm font-medium text-primary-foreground">Cari</button>
         </form>
       ) : null}
       <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Rentang tanggal">
@@ -225,7 +225,7 @@ function FilterBar(props: {
       </div>
       <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Sumber">
         <FilterChip href={href({ sumber: undefined, halaman: undefined })} current={!props.source} label="Semua sumber" />
-        <FilterChip href={href({ sumber: "x", halaman: undefined })} current={props.source === "x"} label="X" />
+        <FilterChip href={href({ sumber: "x", halaman: undefined })} current={props.source === "x"} label="X (Twitter)" />
         <FilterChip href={href({ sumber: "threads", halaman: undefined })} current={props.source === "threads"} label="Threads" />
         <FilterChip href={href({ sumber: "instagram", halaman: undefined })} current={props.source === "instagram"} label="Instagram" />
         <FilterChip href={href({ sumber: "tiktok", halaman: undefined })} current={props.source === "tiktok"} label="TikTok" />
@@ -310,7 +310,7 @@ function MentionLine(props: { mention: PresentedMention; now: string; href: stri
           <span className="rounded-full bg-surface-subtle px-2 py-0.5 text-xs font-medium">
             {TEXT_MATCH_LABEL[mention.textMatch]}
           </span>
-          {mention.needsAttention && !mention.manualRoute ? <span className="rounded-full bg-negatif-bg px-2 py-0.5 text-xs font-medium text-negatif">{mention.triage ? "Perlu perhatian" : "Sentimen negatif"}</span> : null}
+          {mention.needsAttention && !mention.manualRoute ? <span className="rounded-full bg-negatif-bg px-2 py-0.5 text-xs font-medium text-negatif">Perlu perhatian</span> : null}
           {mention.triage?.issueCategory ? (
             <span className="rounded-full bg-surface-subtle px-2 py-0.5 text-xs font-medium">
               {ISSUE_CATEGORY_LABEL[mention.triage.issueCategory]}
@@ -327,7 +327,7 @@ function MentionLine(props: { mention: PresentedMention; now: string; href: stri
           {mention.triage && mention.confirmed ? <span className="text-xs text-info">Dikonfirmasi oleh Anda</span> : null}
           {mention.corrected ? <span className="text-xs text-info">Dikoreksi oleh Anda</span> : null}
         </div>
-        <Link href={props.href} className="mt-2 inline-flex min-h-11 items-center text-sm font-medium text-primary">
+        <Link href={props.href} className="mt-2 inline-flex min-h-11 min-w-11 items-center text-sm font-medium text-primary">
           Tinjau penilaian
         </Link>
       </div>

@@ -33,6 +33,7 @@ describe("cari sekarang navigation", () => {
     expect(screen.getByRole("link", { name: "Cari sekarang" }).getAttribute("href")).toBe("/cari");
     expect(screen.getByRole("link", { name: "Riwayat pencarian" }).getAttribute("href")).toBe("/cari/riwayat");
     expect(screen.getByText("Kredit pencarian")).toBeTruthy();
+    expect(screen.getByText("1 kredit")).toBeTruthy();
     expect(screen.getByText("1 kredit per pencarian")).toBeTruthy();
     expect(screen.queryByText(/per pertanyaan/)).toBeNull();
 
@@ -120,6 +121,16 @@ describe("workspace shell", () => {
       expect(document.activeElement).toBe(desktopLink);
       expect(revealLink).toHaveBeenCalledWith({ block: "nearest", behavior: "instant" });
     });
+  });
+
+  it("keeps the account menu outside the scrolling navigation", () => {
+    render(
+      <WorkspaceShell {...baseProps} logout={<LogoutForm />}>
+        <p>Konten</p>
+      </WorkspaceShell>,
+    );
+    const keluar = screen.getAllByRole("button", { name: "Keluar" })[0];
+    expect(keluar.closest(".overflow-y-auto")).toBeNull();
   });
 
   it("gives Profil and Keluar a 44px row in the account menu", () => {

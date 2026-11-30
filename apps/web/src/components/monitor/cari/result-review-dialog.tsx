@@ -2,6 +2,7 @@
 
 import { Dialog } from "@base-ui/react/dialog";
 import { ArrowUpRight, X } from "lucide-react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type RefObject } from "react";
 import {
@@ -24,7 +25,7 @@ type Feedback = { tone: "error" | "status"; text: string };
 
 const ERROR_LABEL: Record<ReviewError, string> = {
   unauthenticated: "Sesi Anda berakhir. Masuk lagi untuk melanjutkan.",
-  disabled: "Tinjauan Pantau belum aktif untuk proyek ini.",
+  disabled: "Tinjauan Pantau belum aktif untuk proyek ini. Buat proyek dengan impor dari Cari untuk mengaktifkannya.",
   not_found: "Unggahan atau proyek aktif sudah tidak tersedia. Muat ulang pencarian.",
   ineligible: "Unggahan ini tidak memenuhi syarat untuk proyek aktif.",
   conflict: "Rute berubah di tempat lain. Periksa rute terbaru sebelum memilih lagi.",
@@ -200,6 +201,8 @@ function ReviewContent({ searchId, resultId, result, projectId }: ReviewProps) {
   const href = originalPostHref(evidence.platform, evidence.url);
   const judgment = review?.triage?.judgment;
   const destination = review?.route.destination;
+  const reviewBlocked = feedback?.tone === "error"
+    && (feedback.text === ERROR_LABEL.disabled || feedback.text === ERROR_LABEL.ineligible);
 
   return (
     <div className="grid min-w-0 gap-4 p-4 pb-[max(1rem,env(safe-area-inset-bottom,0px))] sm:p-6">
@@ -280,6 +283,17 @@ function ReviewContent({ searchId, resultId, result, projectId }: ReviewProps) {
             <button type="button" className={`${BUTTON} text-primary hover:bg-primary/5`} onClick={refreshReview}>
               Coba lagi
             </button>
+          ) : null}
+          {reviewBlocked && projectId ? (
+            feedback?.text === ERROR_LABEL.disabled ? (
+              <button type="button" className={`${BUTTON} text-primary hover:bg-primary/5`} onClick={monitor}>
+                Buat proyek dengan impor
+              </button>
+            ) : (
+              <Link href={`/proyek/${projectId}/pengaturan`} className={`${BUTTON} text-primary hover:bg-primary/5`}>
+                Periksa pengaturan proyek
+              </Link>
+            )
           ) : null}
         </div>
       </section>

@@ -79,7 +79,7 @@ export function WorkspaceShell(props: {
   const searchEnabled = props.searchEnabled ?? false;
   const aiEnabled = props.aiEnabled ?? false;
   const nav = (
-    <div className="flex min-w-0 flex-1 flex-col overflow-y-auto overscroll-contain">
+    <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto overscroll-contain">
       {searchEnabled ? (
         <div className="px-3 pb-2">
           <div className="rounded-lg border border-border bg-surface p-3 shadow-card">
@@ -193,7 +193,11 @@ export function WorkspaceShell(props: {
           );
         })}
       </nav>
-      <div className="mt-auto border-t border-border p-3">
+    </div>
+  );
+
+  const footer = (
+    <div className="shrink-0 border-t border-border p-3">
         <div className="flex items-center gap-3 rounded-lg p-2">
           <span className="grid size-8 place-items-center rounded-full bg-info-bg text-xs font-semibold text-primary">
             {props.initials}
@@ -225,7 +229,6 @@ export function WorkspaceShell(props: {
           </Link>
           {props.logout}
         </div>
-      </div>
     </div>
   );
 
@@ -239,6 +242,7 @@ export function WorkspaceShell(props: {
           <Wordmark />
         </div>
         {nav}
+        {footer}
       </aside>
       <div className="flex min-w-0 flex-1 flex-col">
         <Dialog.Root open={open} onOpenChange={setOpen}>
@@ -249,7 +253,7 @@ export function WorkspaceShell(props: {
             <Wordmark />
             {searchEnabled ? (
               <span className="ml-auto shrink-0 rounded-full bg-info-bg px-2 py-1 text-xs font-medium tabular-nums text-info">
-                1 kr / cari
+                1 kredit
               </span>
             ) : null}
           </header>
@@ -266,6 +270,7 @@ export function WorkspaceShell(props: {
                 </Dialog.Close>
               </div>
               {nav}
+              {footer}
             </Dialog.Popup>
           </Dialog.Portal>
         </Dialog.Root>

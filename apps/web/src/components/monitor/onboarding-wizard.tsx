@@ -253,7 +253,7 @@ export function OnboardingWizard(props: {
           {step === 1 ? (
             <div>
               <h1 className="text-xl font-semibold tracking-tight">Merek apa yang ingin Anda pantau?</h1>
-              <p className="mt-1 text-sm leading-6 text-muted-foreground">Nama ini menjadi dasar kami mencari sebutan di X dan Threads.</p>
+              <p className="mt-1 text-sm leading-6 text-muted-foreground">Nama ini menjadi dasar kami mencari sebutan di X, Threads, Instagram, dan TikTok.</p>
               <label htmlFor="onboarding-brand" className="mb-1.5 mt-6 block text-[13px] font-medium">
                 Nama merek
               </label>
@@ -348,7 +348,7 @@ export function OnboardingWizard(props: {
                 </div>
                 <div>
                   <dt className="text-muted-foreground">Sumber</dt>
-                  <dd>{sources.map((s) => SOURCE_NAME[s]).join(", ")}</dd>
+                  <dd>{sources.length > 0 ? sources.map((s) => SOURCE_NAME[s]).join(", ") : "Belum ada sumber"}</dd>
                 </div>
                 <div>
                   <dt className="text-muted-foreground">Jadwal</dt>

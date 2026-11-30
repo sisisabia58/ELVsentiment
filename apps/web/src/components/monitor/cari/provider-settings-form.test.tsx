@@ -25,6 +25,8 @@ describe("provider settings form", () => {
   it("offers only providers the platform supports plus Nonaktif", () => {
     render(<ProviderSettingsForm rows={rows()} onSave={vi.fn()} />);
     const instagram = screen.getByLabelText("Provider Instagram") as HTMLSelectElement;
+    expect(instagram.className).toContain("h-11");
+    expect(screen.getByRole("button", { name: "Simpan Instagram" }).className).toContain("h-11");
     expect(Array.from(instagram.options).map((option) => option.value)).toEqual([
       "scrapeatlas",
       "off",

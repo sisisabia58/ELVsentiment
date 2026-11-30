@@ -18,6 +18,7 @@ import { randomUUID } from "node:crypto";
 import { writeFileSync } from "node:fs";
 import pg from "pg";
 import { registerOwner } from "../src/auth/accounts.ts";
+import { SEARCH_RELEVANCE_VERSION } from "../src/monitor/search/relevance.ts";
 
 const url = process.env.MIGRATION_DATABASE_URL;
 if (!url) throw new Error("MIGRATION_DATABASE_URL is required");
@@ -85,9 +86,9 @@ async function insertSearch(seed: SearchSeed): Promise<void> {
     `insert into instant_searches
        (id, customer_id, query_text, keyword_intent, date_window, sort_mode, language_filter,
         status, summary_status, overall_stance, user_credits, credits_used, created_at,
-        started_at, finished_at, deadline_at, retention_expires_at)
+        started_at, finished_at, deadline_at, retention_expires_at, relevance_version)
      values ($1, $2, $3, 'phrase', 'all', 'relevance', 'all', $4, $5, $6, 1, $7, $8, $9, $10,
-             $11, $12)`,
+             $11, $12, $13)`,
     [
       seed.id,
       owner.customerId,
@@ -101,6 +102,7 @@ async function insertSearch(seed: SearchSeed): Promise<void> {
       seed.finishedAt,
       from(seed.createdAt, 40),
       from(seed.createdAt, 30 * 24 * 60 * 60),
+      SEARCH_RELEVANCE_VERSION,
     ],
   );
 }

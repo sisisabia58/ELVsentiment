@@ -38,7 +38,7 @@ export function RunButton(props: {
     <div className="flex w-full min-w-0 max-w-full flex-col items-stretch gap-1">
       <Button
         type="button"
-        className="h-auto min-h-11 max-w-full whitespace-normal bg-primary px-4 text-primary-foreground hover:bg-primary/90 lg:h-10"
+        className="h-auto min-h-11 max-w-full whitespace-normal bg-primary px-4 text-primary-foreground hover:bg-primary/90 disabled:bg-muted disabled:text-muted-foreground disabled:opacity-100 lg:h-10"
         disabled={blocked}
         onClick={() => {
           if (blocked) return;

@@ -28,4 +28,10 @@ describe("cari sekarang feature flags", () => {
     expect(cariAiProvider({ CARI_AI_PROVIDER: "opencode" })).toBe("opencode");
     expect(cariAiUiEnabled({ CARI_AI_PROVIDER: "opencode" })).toBe(true);
   });
+
+  it("hides AI answer UI when the provider is off", () => {
+    expect(cariAiUiEnabled({ CARI_AI_PROVIDER: "off" })).toBe(false);
+    expect(cariAiUiEnabled({ CARI_AI_PROVIDER: " OFF " })).toBe(false);
+    expect(cariAiUiEnabled({ CARI_AI_PROVIDER: "gemini" })).toBe(true);
+  });
 });

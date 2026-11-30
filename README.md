@@ -1,6 +1,6 @@
 # sentiment-monitor
 
-Monitor-only dashboard for Indonesian SME brand mentions on X and Threads. The product stores candidates, Jev scores, and owner corrections. It does not draft replies, post, or send external alerts.
+Monitor-only dashboard for Indonesian SME brand mentions on X, Threads, Instagram, and TikTok. The product stores candidates, Jev scores, and owner corrections. It does not draft replies, post, or send external alerts.
 
 The web stack and the Harken worker split in `docs/superpowers/plans/2026-11-01-sentiment-monitor-mvp.md` are a recommendation. Do not start the tasks until the CTO and the user accept that recommendation or replace the file paths.
 

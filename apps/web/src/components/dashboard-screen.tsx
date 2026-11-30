@@ -6,6 +6,7 @@ import { collectionSentence, type CollectionOutcome } from "@/projects/dashboard
 import type { DashboardModel } from "@/monitor/dashboard";
 import { formatNumber, formatWib } from "@/monitor/format";
 import { projectHref } from "@/monitor/links";
+import { SOURCE_NAME, type SourceId } from "@/monitor/onboarding-draft";
 import type { PresentedMention } from "@/monitor/present";
 import { SENTIMENT_LABEL } from "@/monitor/present";
 import { ChangeLine, EmptyState, PageHeader, Panel, ScoreValue, SentimentTag, SourceMark, Sparkline } from "./monitor/bits";
@@ -50,6 +51,10 @@ export function DashboardScreen(props: {
   denied?: boolean;
   runNote?: string | null;
   sourceLines?: string[];
+  cariEnabled?: boolean;
+  cariAiEnabled?: boolean;
+  isAdmin?: boolean;
+  sources?: SourceId[];
 }) {
   const stale =
     props.collection !== null &&
@@ -76,6 +81,9 @@ export function DashboardScreen(props: {
       attention={props.attention ?? 0}
       uncertain={props.uncertain ?? 0}
       logout={props.logout}
+      searchEnabled={props.cariEnabled ?? false}
+      aiEnabled={props.cariAiEnabled ?? false}
+      admin={props.isAdmin ?? false}
     >
       <div className="mx-auto w-full max-w-[1320px] px-4 pb-28 pt-5 lg:px-8 lg:pt-8">
         <PageHeader
@@ -148,6 +156,20 @@ export function DashboardScreen(props: {
               <Link href={projectHref("/dasbor", projectId, { rentang: range })} className="inline-flex min-h-[44px] min-w-[44px] max-w-full items-center text-sm font-medium text-primary">
                 Semua sumber
               </Link>
+              {(props.sources ?? []).map((source) => (
+                <Link
+                  key={source}
+                  href={projectHref("/dasbor", projectId, { rentang: range, sumber: source })}
+                  aria-current={props.source === source ? "page" : undefined}
+                  className={
+                    props.source === source
+                      ? "inline-flex min-h-[44px] min-w-[44px] max-w-full items-center rounded-lg bg-info-bg px-3 text-sm font-medium text-primary"
+                      : "inline-flex min-h-[44px] min-w-[44px] max-w-full items-center rounded-lg px-3 text-sm text-muted-foreground"
+                  }
+                >
+                  {source === "x" ? "X (Twitter)" : SOURCE_NAME[source]}
+                </Link>
+              ))}
             </div>
             {props.outcome === "none" ? (
               <EmptyState

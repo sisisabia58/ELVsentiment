@@ -45,6 +45,9 @@ async function DashboardBody({
         initials={workspace.initials}
         projects={workspace.projects.map((project) => ({ id: project.id, name: project.name, initials: project.initials }))}
         model={null}
+        cariEnabled={workspace.cariEnabled}
+        cariAiEnabled={workspace.cariAiEnabled}
+        isAdmin={workspace.isAdmin}
       />
     );
   }
@@ -97,6 +100,10 @@ async function DashboardBody({
       updatedAt={collection.lastCollectedAt || null}
       runNote={selectedSourcesReady(workspace.project.sources, workspace.sources) ? null : SOURCES_UNAVAILABLE_COPY}
       sourceLines={sourceStatusLines(workspace.sources)}
+      cariEnabled={workspace.cariEnabled}
+      cariAiEnabled={workspace.cariAiEnabled}
+      isAdmin={workspace.isAdmin}
+      sources={[...new Set(workspace.mentions.map((mention) => mention.source))]}
     />
   );
 }

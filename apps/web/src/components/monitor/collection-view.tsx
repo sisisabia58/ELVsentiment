@@ -82,12 +82,12 @@ export function CollectionView(props: {
                   <li key={job.id} className="flex flex-wrap items-start justify-between gap-3 py-3">
                     <div>
                       <p className="text-sm font-medium">
-                        {job.label} · {job.kind === "manual" ? "Manual" : "Terjadwal"}
+                        {job.kind === "manual" ? "Manual" : "Terjadwal"} · {job.label}
                       </p>
                       <p className="text-xs text-muted-foreground">{formatWib(job.createdAt)}</p>
                       <p className="mt-1 text-sm text-muted-foreground">{job.explanation}</p>
                     </div>
-                    <Link href={projectHref(`/pengumpulan/${job.id}`, project.id)} className="inline-flex h-11 items-center text-sm font-medium text-primary">
+                    <Link href={projectHref(`/pengumpulan/${job.id}`, project.id)} className="inline-flex h-11 min-w-11 items-center text-sm font-medium text-primary">
                       Detail
                     </Link>
                   </li>

@@ -64,6 +64,7 @@ describe("AskPanel", () => {
   it("submits a question and shows 1 kredit per pertanyaan", async () => {
     render(<AskPanel searchId="s1" questions={[]} suggestions={["Apa keluhan utama?"]} />);
     expect(screen.getByText(/1 kredit per pertanyaan/)).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Apa keluhan utama?" }).className).toContain("min-h-11");
     fireEvent.change(screen.getByLabelText("Pertanyaan"), { target: { value: "Apa keluhan utama?" } });
     fireEvent.click(screen.getByRole("button", { name: "Kirim" }));
   });
