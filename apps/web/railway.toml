@@ -8,3 +8,5 @@ preDeployCommand = ["node src/db/migrate-cli.mjs"]
 startCommand = "npm run start"
 numReplicas = 1
 restartPolicyType = "ON_FAILURE"
+healthcheckPath = "/masuk"
+healthcheckTimeout = 120
