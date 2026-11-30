@@ -90,7 +90,7 @@ function SearchBody(props: {
       ? "mt-5 min-w-0 lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,340px)] lg:items-start lg:gap-5"
       : "mt-5 min-w-0"}>
       {showSummary ? (
-        <aside className="cari-reveal mb-5 min-w-0 lg:col-start-2 lg:row-start-1 lg:mb-0">
+        <aside aria-label="Ringkasan AI" className="cari-reveal mb-5 min-w-0 lg:col-start-2 lg:row-start-1 lg:mb-0">
           <AiSummary
             ai={snapshot.ai}
             summaryStatus={summaryStatus}

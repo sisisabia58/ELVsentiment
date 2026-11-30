@@ -332,7 +332,7 @@ describe("SearchDetail", () => {
     expect(body.indexOf("Ringkasan rahasia")).toBeLessThan(body.indexOf("Bagaimana percakapannya"));
     expect(body.indexOf("Ringkasan rahasia")).toBeLessThan(body.indexOf("antrean barayam ciledug tadi malem"));
     expect(body.indexOf("antrean barayam ciledug tadi malem")).toBeLessThan(body.indexOf("Tanya hasil ini"));
-    expect(screen.getByRole("complementary").classList.contains("lg:col-start-2")).toBe(true);
+    expect(screen.getByRole("complementary", { name: "Ringkasan AI" }).classList.contains("lg:col-start-2")).toBe(true);
   });
 
   it("shows each quote link once", () => {

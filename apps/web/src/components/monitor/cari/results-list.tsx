@@ -93,7 +93,6 @@ function ResultCard(props: {
           href,
           target: "_blank",
           rel: "noopener noreferrer",
-          "aria-label": `${heading} (buka unggahan asli di ${platform}, tab baru)`,
         } : {})}
       >
         <div className="min-w-0">
@@ -160,6 +159,7 @@ function ResultCard(props: {
             </span>
           ) : null}
         </div>
+        {href ? <span className="sr-only">(buka unggahan asli di {platform}, tab baru)</span> : null}
       </PostPreview>
       {props.onReview && isNativePantauResult(result.platform, result.externalId, result.webIndex) ? (
         <button
