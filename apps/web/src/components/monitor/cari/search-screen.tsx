@@ -197,6 +197,8 @@ export function SearchDetail(props: {
   const isMobile = useIsMobile();
   const [mountedAt] = useState(() => Date.now());
   const [recheckUntil, setRecheckUntil] = useState<number | null>(null);
+  const [didFocusResults, setDidFocusResults] = useState(false);
+  const finalHeading = useRef<HTMLHeadingElement>(null);
   const reduceMotion = useReducedMotion();
   const search = snapshot.search;
   const moreRequests = useRef(new Set<string>());
@@ -284,6 +286,12 @@ export function SearchDetail(props: {
     if (readiness.phase === "timeout") setPolling(false);
   }, [readiness.phase]);
 
+  useEffect(() => {
+    if (readiness.phase !== "final" || didFocusResults) return;
+    finalHeading.current?.focus({ preventScroll: true });
+    setDidFocusResults(true);
+  }, [readiness.phase, didFocusResults]);
+
   useLayoutEffect(() => {
     const container = detail.current;
     const form = stickySearch.current;
@@ -348,7 +356,7 @@ export function SearchDetail(props: {
         <div className="flex min-w-0 items-start gap-2.5">
           <span aria-hidden="true" className="shrink-0 font-mono font-semibold text-primary">$</span>
           <div className="min-w-0">
-            <h1 className="wrap-anywhere text-base font-semibold tracking-tight sm:text-lg">cari &quot;{search.query}&quot;</h1>
+            <h1 ref={finalHeading} tabIndex={-1} className="wrap-anywhere font-heading text-lg font-medium tracking-[-0.02em] outline-none sm:text-xl">cari &quot;{search.query}&quot;</h1>
             <p className="mt-1 wrap-anywhere text-sm text-muted-foreground">{filterSummary(search.filters)}</p>
           </div>
         </div>

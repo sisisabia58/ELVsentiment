@@ -2,6 +2,7 @@
 
 import { Component, createRef, useEffect, useRef, useState, type ReactNode } from "react";
 import { ArrowUpRight, ChevronDown, Heart, ListChecks, MessageSquareText } from "lucide-react";
+import { motion, useReducedMotion } from "motion/react";
 import { cn } from "cn";
 import { formatRelative } from "@/monitor/format";
 import { isNativePantauResult } from "@/monitor/search/feature";
@@ -64,7 +65,9 @@ function ResultCard(props: {
   showPlatform: boolean;
   citation: LocalCitation | null;
   onReview?: ReviewResult;
+  index: number;
 }) {
+  const reduceMotion = useReducedMotion();
   const result = props.result;
   const [failedThumbnail, setFailedThumbnail] = useState<string | null>(null);
   const [disclosure, setDisclosure] = useState({ citation: props.citation, open: Boolean(props.citation) });
@@ -85,7 +88,14 @@ function ResultCard(props: {
   const PostPreview = href ? "a" : "div";
 
   return (
-    <article id={`hasil-${result.id}`} tabIndex={-1} className="min-w-0 px-3 py-4 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary sm:px-5 sm:py-5">
+    <motion.article
+      id={`hasil-${result.id}`}
+      tabIndex={-1}
+      initial={reduceMotion ? false : { opacity: 0, y: 6 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: reduceMotion ? 0 : 0.24, delay: reduceMotion ? 0 : Math.min(props.index * 0.024, 0.24) }}
+      className="min-w-0 px-3 py-4 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary sm:px-5 sm:py-5"
+    >
       <PostPreview
         className={cn("grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-start gap-x-3 gap-y-2.5 rounded-lg sm:gap-x-4",
           href && "group focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary")}
@@ -208,7 +218,7 @@ function ResultCard(props: {
           ) : null}
         </div>
       ) : null}
-    </article>
+    </motion.article>
   );
 }
 
@@ -383,9 +393,10 @@ export function ResultsList(props: {
           </div>
         ) : null}
         <ResultFeed results={props.results} platform={platform}>
-          {visible.map((result) => (
+          {visible.map((result, index) => (
             <ResultCard
               key={result.id}
+              index={index}
               result={result}
               comments={props.commentsByResult[result.id] ?? []}
               now={now}

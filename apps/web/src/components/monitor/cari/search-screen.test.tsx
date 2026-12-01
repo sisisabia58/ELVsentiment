@@ -207,6 +207,14 @@ describe("SearchDetail", () => {
     expect(screen.getByText("antrean barayam ciledug tadi malem")).toBeTruthy();
   });
 
+  it("moves focus to the result heading once the final view opens", async () => {
+    render(<SearchDetail initialSnapshot={finishedSnapshot()} />);
+    await waitFor(() => {
+      expect(document.activeElement?.tagName).toBe("H1");
+      expect(document.activeElement?.textContent).toContain('cari "barayam"');
+    });
+  });
+
   it("shows the error for a failed search with comments pending", () => {
     const failed = finishedSnapshot();
     failed.search.status = "failed";
