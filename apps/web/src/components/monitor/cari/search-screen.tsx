@@ -2,6 +2,7 @@
 
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import Link from "next/link";
+import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { useRouter } from "next/navigation";
 import { ArrowRight, MessageSquareText, Search, Sparkles } from "lucide-react";
 import { projectHref } from "@/monitor/links";
@@ -14,6 +15,7 @@ import {
 } from "@/monitor/search/filters";
 import type { SearchSnapshot, SnapshotComment } from "@/monitor/search/load";
 import { LAUNCH_PLATFORMS, SEARCH_PLATFORM_NAME } from "@/monitor/search/platforms";
+import { CARI_RECHECK_MS, cariReadiness, isCariFinal } from "@/monitor/search/readiness";
 import { monitorAsProjectAction, startMoreSourceAction, startSearchAction } from "@/app/cari/start-action";
 import { SearchForm, EXAMPLE_SEARCHES, type SearchFormInput } from "./search-form";
 import { HistoryList } from "./history-list";
@@ -26,6 +28,9 @@ import { ResultReviewDialog } from "./result-review-dialog";
 import { ResultsList } from "./results-list";
 import { elapsedSeconds } from "./snapshot-format";
 import { useSearchPoll } from "./use-search-poll";
+import { SearchLoading } from "./search-loading";
+import { SearchTimeout } from "./search-timeout";
+import { useIsMobile } from "./use-is-mobile";
 
 export type SearchHistoryRow = {
   id: string;
@@ -181,12 +186,18 @@ export function SearchDetail(props: {
   reviewProjectName?: string | null;
   activeProjectId?: string | null;
 }) {
+  const [polling, setPolling] = useState(true);
   const { snapshot, stale, refresh } = useSearchPoll(
     props.initialSnapshot.search.id,
     props.initialSnapshot,
+    { enabled: polling },
   );
   const router = useRouter();
   const now = useNow(props.now);
+  const isMobile = useIsMobile();
+  const [mountedAt] = useState(() => Date.now());
+  const [recheckUntil, setRecheckUntil] = useState<number | null>(null);
+  const reduceMotion = useReducedMotion();
   const search = snapshot.search;
   const moreRequests = useRef(new Set<string>());
   const [moreBusy, setMoreBusy] = useState<string[]>([]);
@@ -230,21 +241,6 @@ export function SearchDetail(props: {
   const detail = useRef<HTMLDivElement>(null);
   const stickySearch = useRef<HTMLDivElement>(null);
 
-  useLayoutEffect(() => {
-    const container = detail.current;
-    const form = stickySearch.current;
-    if (!container || !form) return;
-    const measure = () => container.style.setProperty(
-      "--cari-search-height",
-      `${form.getBoundingClientRect().height}px`,
-    );
-    measure();
-    if (typeof ResizeObserver === "undefined") return;
-    const observer = new ResizeObserver(measure);
-    observer.observe(form);
-    return () => observer.disconnect();
-  }, []);
-
   const [monitorError, setMonitorError] = useState<string | null>(null);
   const { start, starting, error } = useStartSearch();
   const running = search.status === "queued" || search.status === "running";
@@ -261,6 +257,48 @@ export function SearchDetail(props: {
     setReviewOpen(true);
   }
   const aiEnabled = props.aiEnabled === true && !legacy;
+  const initialFinal = isCariFinal({
+    status: props.initialSnapshot.search.status,
+    commentStatus: props.initialSnapshot.search.commentStatus,
+    summaryStatus: props.initialSnapshot.search.summaryStatus,
+    legacyEvidence: props.initialSnapshot.search.legacyEvidence === true,
+    aiEnabled: props.aiEnabled === true && props.initialSnapshot.search.legacyEvidence !== true,
+    isMobile,
+  });
+  const readiness = cariReadiness({
+    status: search.status,
+    commentStatus: search.commentStatus,
+    summaryStatus: search.summaryStatus,
+    legacyEvidence: legacy,
+    aiEnabled,
+    isMobile,
+    initialFinal,
+    startedAt: search.startedAt,
+    mountedAt,
+    now: now.getTime(),
+    sources: snapshot.sources,
+    recheckUntil,
+  });
+
+  useEffect(() => {
+    if (readiness.phase === "timeout") setPolling(false);
+  }, [readiness.phase]);
+
+  useLayoutEffect(() => {
+    const container = detail.current;
+    const form = stickySearch.current;
+    if (!container || !form) return;
+    const measure = () => container.style.setProperty(
+      "--cari-search-height",
+      `${form.getBoundingClientRect().height}px`,
+    );
+    measure();
+    if (typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(measure);
+    observer.observe(form);
+    return () => observer.disconnect();
+  }, [readiness.phase]);
+
   const done = snapshot.totals.done;
   const total = snapshot.totals.sources;
   const elapsed = elapsedSeconds(snapshot, now);
@@ -288,7 +326,7 @@ export function SearchDetail(props: {
     </button>
   );
 
-  return (
+  const finalView = (
     <div ref={detail} className="cari-search-detail mt-5 min-w-0">
       {/* The mobile workspace header scrolls with the page. */}
       <div ref={stickySearch} className="cari-sticky-search sticky top-[env(safe-area-inset-top,0px)] z-30 mb-4">
@@ -410,6 +448,50 @@ export function SearchDetail(props: {
         />
       ) : null}
     </div>
+  );
+
+  return (
+    <AnimatePresence mode="wait" initial={false}>
+      {readiness.phase === "loading" ? (
+        <motion.div
+          key="loading"
+          initial={false}
+          animate={{ opacity: 1 }}
+          exit={reduceMotion ? undefined : { opacity: 0, scale: 0.99 }}
+          transition={{ duration: reduceMotion ? 0 : 0.22 }}
+        >
+          <SearchLoading snapshot={snapshot} now={now} isMobile={isMobile} />
+        </motion.div>
+      ) : readiness.phase === "timeout" ? (
+        <motion.div
+          key="timeout"
+          initial={reduceMotion ? false : { opacity: 0, y: 8 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: reduceMotion ? 0 : 0.3 }}
+        >
+          <SearchTimeout
+            query={search.query}
+            sources={snapshot.sources}
+            rerunning={starting}
+            onRecheck={() => {
+              setRecheckUntil(Date.now() + CARI_RECHECK_MS);
+              setPolling(true);
+              refresh();
+            }}
+            onRerun={() => void start({ query: search.query, filters: search.filters })}
+          />
+        </motion.div>
+      ) : (
+        <motion.div
+          key="final"
+          initial={reduceMotion ? false : { opacity: 0, y: 8 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: reduceMotion ? 0 : 0.36 }}
+        >
+          {finalView}
+        </motion.div>
+      )}
+    </AnimatePresence>
   );
 }
 

@@ -8,13 +8,14 @@ const FINISHED = new Set(["succeeded", "partial", "failed"]);
 export function useSearchPoll(
   searchId: string,
   initialSnapshot: SearchSnapshot,
-  options: { intervalMs?: number } = {},
+  options: { intervalMs?: number; enabled?: boolean } = {},
 ): {
   snapshot: SearchSnapshot;
   stale: boolean;
   refresh: () => void;
 } {
   const intervalMs = options.intervalMs ?? 1000;
+  const enabled = options.enabled ?? true;
   const [snapshot, setSnapshot] = useState(initialSnapshot);
   const [requested, setRequested] = useState(0);
   const [received, setReceived] = useState(0);
@@ -35,7 +36,7 @@ export function useSearchPoll(
     snapshot.search.summaryStatus !== "running" && !questionOpen && !moreOpen;
 
   useEffect(() => {
-    if (finished && !refreshing) return;
+    if (!enabled || (finished && !refreshing)) return;
     let cancelled = false;
     let inFlight = false;
     const tick = async () => {
@@ -66,7 +67,7 @@ export function useSearchPoll(
       cancelled = true;
       clearInterval(timer);
     };
-  }, [searchId, intervalMs, finished, refreshing, requested]);
+  }, [searchId, intervalMs, enabled, finished, refreshing, requested]);
 
   return { snapshot, stale, refresh };
 }

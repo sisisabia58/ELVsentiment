@@ -36,6 +36,17 @@ export function settledSourceCount(sources: readonly { state: string }[]): numbe
   return sources.filter((source) => !UNFINISHED_SOURCE.has(source.state)).length;
 }
 
+export function isCariFinal(input: Pick<CariReadinessInput, "status" | "commentStatus" | "summaryStatus" | "legacyEvidence" | "aiEnabled" | "isMobile">): boolean {
+  if (input.legacyEvidence) return true;
+  const searchFinished = FINISHED_SEARCH.has(input.status);
+  const commentsFinished = !["pending", "running"].includes(input.commentStatus ?? "skipped");
+  const summaryFinished = SETTLED_SUMMARY.has(input.summaryStatus ?? "skipped");
+  const summaryBlocksMobile = input.isMobile && input.aiEnabled && !summaryFinished;
+  return searchFinished
+    && (input.status === "failed" || commentsFinished)
+    && !summaryBlocksMobile;
+}
+
 export function cariReadiness(input: CariReadinessInput): CariReadiness {
   const total = input.sources.length;
   const settled = settledSourceCount(input.sources);
@@ -45,15 +56,7 @@ export function cariReadiness(input: CariReadinessInput): CariReadiness {
 
   if (input.legacyEvidence) return { phase: "final", ...result };
 
-  const searchFinished = FINISHED_SEARCH.has(input.status);
-  const commentsFinished = !["pending", "running"].includes(input.commentStatus ?? "skipped");
-  const summaryFinished = SETTLED_SUMMARY.has(input.summaryStatus ?? "skipped");
-  const summaryBlocksMobile = input.isMobile && input.aiEnabled && !summaryFinished;
-  const final = searchFinished
-    && (input.status === "failed" || commentsFinished)
-    && !summaryBlocksMobile;
-
-  if (final) {
+  if (isCariFinal(input)) {
     const minLoaderMs = input.minLoaderMs ?? CARI_MIN_LOADER_MS;
     if (!input.initialFinal && input.now - input.mountedAt < minLoaderMs) {
       return { phase: "loading", ...result };

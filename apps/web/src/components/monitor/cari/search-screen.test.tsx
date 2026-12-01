@@ -195,6 +195,47 @@ it("updates the result scroll offset as the sticky search form changes height", 
 });
 
 describe("SearchDetail", () => {
+  it("shows the loading screen instead of partial results", () => {
+    render(<SearchDetail initialSnapshot={snapshot()} />);
+    expect(screen.getByText("Mendengarkan percakapan…")).toBeTruthy();
+    expect(screen.queryByText("antrean barayam ciledug tadi malem")).toBeNull();
+  });
+
+  it("shows the final result once the search and comments settle", () => {
+    render(<SearchDetail initialSnapshot={finishedSnapshot()} />);
+    expect(screen.getByRole("heading", { level: 1, name: /cari "barayam"/ })).toBeTruthy();
+    expect(screen.getByText("antrean barayam ciledug tadi malem")).toBeTruthy();
+  });
+
+  it("shows the error for a failed search with comments pending", () => {
+    const failed = finishedSnapshot();
+    failed.search.status = "failed";
+    failed.search.commentStatus = "pending";
+    failed.search.errorCode = "deadline";
+    render(<SearchDetail initialSnapshot={failed} />);
+    expect(screen.getByText(/Waktu pencarian habis/)).toBeTruthy();
+    expect(screen.queryByText("Mendengarkan percakapan…")).toBeNull();
+  });
+
+  it("shows the timeout state for an old running search", () => {
+    const old = snapshot();
+    old.search.startedAt = new Date(0).toISOString();
+    render(<SearchDetail initialSnapshot={old} now={new Date(90_001).toISOString()} />);
+    expect(screen.getByText("Pencarian terlalu lama")).toBeTruthy();
+  });
+
+  it("waits for the summary on mobile and opens final when it settles", async () => {
+    const desktop = { matches: true, addEventListener: vi.fn(), removeEventListener: vi.fn() };
+    vi.stubGlobal("matchMedia", () => desktop);
+    const done = finishedSnapshot();
+    done.search.summaryStatus = "running";
+    const { rerender } = render(<SearchDetail initialSnapshot={done} aiEnabled />);
+    expect(screen.getByText("Mendengarkan percakapan…")).toBeTruthy();
+    rerender(<SearchDetail initialSnapshot={{ ...done, search: { ...done.search, summaryStatus: "done" } }} aiEnabled />);
+    await waitFor(() => expect(screen.queryByText("Mendengarkan percakapan…")).toBeNull());
+    expect(screen.getByText("antrean barayam ciledug tadi malem")).toBeTruthy();
+  });
+
   it("keeps the old receipt and reruns its query and filters with no verified evidence", async () => {
     const done = finishedSnapshot();
     done.search.query = "tukuliling kopi";
@@ -216,8 +257,10 @@ describe("SearchDetail", () => {
 
   it("keeps the user's source detail choice as results and status change", () => {
     vi.stubGlobal("fetch", vi.fn(() => new Promise(() => {})));
-    const initial = snapshot({ results: [], totals: { sources: 8, done: 0, results: 0 } });
-    const withPost = snapshot();
+    const initial = finishedSnapshot();
+    initial.results = [];
+    initial.totals = { sources: 8, done: 7, results: 0 };
+    const withPost = finishedSnapshot();
     const { rerender } = render(<SearchDetail initialSnapshot={initial} />);
     const details = screen.getByRole("button", { name: "Rincian sumber" });
     expect(details.getAttribute("aria-expanded")).toBe("true");
@@ -231,35 +274,24 @@ describe("SearchDetail", () => {
     expect(details.getAttribute("aria-expanded")).toBe("false");
   });
 
-  it("first posts stay visible through pending and stale states", async () => {
+  it("keeps partial results hidden until polling returns a final search", async () => {
     vi.useFakeTimers();
     try {
       const initial = snapshot({
         results: [post(), post({ id: "r2", platform: "reddit", text: "unggahan Reddit" })],
       });
-      const done = { ...initial, search: { ...initial.search, status: "succeeded", summaryStatus: "done" } };
-      const fetchSnapshot = vi.fn()
-        .mockResolvedValueOnce({ ok: false })
-        .mockResolvedValue({ ok: true, json: async () => done });
+      const done = finishedSnapshot();
+      done.results = initial.results;
+      const fetchSnapshot = vi.fn().mockResolvedValue({ ok: true, json: async () => done });
       vi.stubGlobal("fetch", fetchSnapshot);
       render(<SearchDetail initialSnapshot={initial} aiEnabled />);
-      expect(screen.getByText("Menunggu · setelah komentar")).toBeTruthy();
-      const platform = screen.getByRole("button", { name: "Threads 1" });
-      fireEvent.click(platform);
-      platform.focus();
-      const firstPost = screen.getByText(initial.results[0].text);
-      expect(screen.queryByText("unggahan Reddit")).toBeNull();
+      expect(screen.getByText("Mendengarkan percakapan…")).toBeTruthy();
+      expect(screen.queryByText(initial.results[0].text)).toBeNull();
 
       await act(async () => vi.advanceTimersByTimeAsync(1000));
-      expect(screen.getByText("Koneksi terputus. Menampilkan hasil terakhir.")).toBeTruthy();
-      expect(screen.getByText(initial.results[0].text)).toBe(firstPost);
-
       await act(async () => vi.advanceTimersByTimeAsync(1000));
-      await act(async () => vi.advanceTimersByTimeAsync(3000));
-      expect(fetchSnapshot).toHaveBeenCalledTimes(2);
-      expect(screen.getByText(initial.results[0].text)).toBe(firstPost);
-      expect(screen.queryByText("unggahan Reddit")).toBeNull();
-      expect(document.activeElement).toBe(platform);
+      expect(screen.getByText(initial.results[0].text)).toBeTruthy();
+      expect(fetchSnapshot).toHaveBeenCalled();
     } finally {
       vi.useRealTimers();
     }
@@ -355,16 +387,11 @@ describe("SearchDetail", () => {
     expect(screen.getAllByRole("link", { name: "antrean barayam" })).toHaveLength(1);
   });
 
-  it("shows the command receipt, progress before completion, and results after", () => {
+  it("shows the final receipt and results after completion", async () => {
+    vi.stubGlobal("matchMedia", () => ({ matches: false, addEventListener: vi.fn(), removeEventListener: vi.fn() }));
     vi.stubGlobal("fetch", vi.fn(() => new Promise(() => {})));
-    const { rerender } = render(<SearchDetail initialSnapshot={snapshot()} />);
-    expect(screen.getByRole("heading", { level: 1, name: /cari "barayam"/ })).toBeTruthy();
-    expect(screen.getByText(/Sedang berjalan/)).toBeTruthy();
-    expect(screen.getByText("Mencari sumber")).toBeTruthy();
-    expect(screen.getByText("Hasil")).toBeTruthy();
-
-    rerender(<SearchDetail initialSnapshot={finishedSnapshot()} />);
-    expect(screen.getByText(/7 dari 8 sumber menjawab/)).toBeTruthy();
+    render(<SearchDetail initialSnapshot={finishedSnapshot()} />);
+    await waitFor(() => expect(screen.getByText(/7 dari 8 sumber menjawab/)).toBeTruthy());
     expect(screen.getByText("Hasil")).toBeTruthy();
     expect(screen.getByText(/antrean barayam/)).toBeTruthy();
     expect(screen.getByRole("button", { name: "Pantau sebagai proyek" })).toBeTruthy();
