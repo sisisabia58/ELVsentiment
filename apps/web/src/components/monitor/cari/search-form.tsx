@@ -48,7 +48,7 @@ function Menu({ triggerRef, ...props }: {
         type="button"
         aria-expanded={props.open}
         onClick={props.onToggle}
-        className="workspace-feedback flex min-h-11 min-w-11 items-center gap-1.5 rounded-full border border-border bg-surface px-3 text-[13px] font-medium hover:bg-surface-subtle"
+        className="workspace-feedback flex min-h-11 min-w-11 items-center gap-1.5 rounded-[10px] border border-border bg-surface px-3 text-[13px] font-medium hover:bg-surface-subtle"
       >
         {props.icon}
         <span className="text-muted-foreground">{props.label}:</span>
@@ -59,7 +59,7 @@ function Menu({ triggerRef, ...props }: {
       </button>
       {props.open ? (
         <div
-          className="absolute left-0 top-full mt-1 z-30 w-48 rounded-lg border border-border bg-surface p-1 text-[13px] shadow-float"
+          className="absolute left-0 top-full mt-1 z-30 w-48 rounded-[12px] border border-border bg-surface p-1 text-[13px] shadow-float"
         >
           <p className="px-2.5 pb-1 pt-1.5 text-[11px] font-semibold tracking-wide text-muted-foreground">
             {props.label.toLocaleUpperCase("id-ID")}
@@ -131,7 +131,7 @@ export function SearchForm(props: {
   }
 
   return (
-    <form onSubmit={submit} className="rounded-[14px] border border-border bg-surface shadow-card">
+    <form onSubmit={submit} className="rounded-[18px] border border-border bg-surface shadow-card">
       <div className="flex min-w-0 items-center gap-2 px-3 pt-2 md:gap-3 md:px-4">
         <Search className="h-5 w-5 shrink-0 text-muted-foreground" aria-hidden="true" />
         <label htmlFor={queryId} className="sr-only">
@@ -144,13 +144,13 @@ export function SearchForm(props: {
           onChange={(event) => setQuery(event.target.value)}
           disabled={props.pending}
           placeholder="Cari merek, produk, atau topik… misalnya “barayam”"
-          className="h-11 min-w-0 flex-1 rounded-md bg-transparent px-1 text-base text-foreground focus-visible:outline-2 focus-visible:outline-primary placeholder:text-muted-foreground/70"
+          className="h-11 min-w-0 flex-1 rounded-[10px] bg-transparent px-1 text-base text-foreground focus-visible:outline-2 focus-visible:outline-primary placeholder:text-muted-foreground/70"
         />
         <button
           type="submit"
           aria-label="Cari"
           disabled={props.pending}
-          className="workspace-feedback grid size-11 shrink-0 place-items-center rounded-full bg-primary text-primary-foreground shadow-sm hover:bg-primary/90 disabled:opacity-60"
+          className="workspace-feedback grid size-11 shrink-0 place-items-center rounded-[12px] bg-primary text-primary-foreground shadow-sm hover:bg-primary/90 disabled:opacity-60"
         >
           <ArrowRight className="size-5" aria-hidden="true" />
         </button>
@@ -210,7 +210,7 @@ export function SearchForm(props: {
                 type="button"
                 aria-label={`Hapus filter ${label}: ${value}`}
                 onClick={() => choose(key, DEFAULT_FILTERS[key])}
-                className="workspace-feedback inline-flex min-h-11 min-w-11 items-center gap-1 rounded-full border border-border px-2.5 text-xs font-medium hover:bg-surface-subtle"
+                className="workspace-feedback inline-flex min-h-11 min-w-11 items-center gap-1 rounded-[10px] border border-border px-2.5 text-xs font-medium hover:bg-surface-subtle"
               >
                 {value}<X className="size-3.5" aria-hidden="true" />
               </button>
@@ -237,7 +237,7 @@ export function SearchForm(props: {
               key={example.query}
               type="button"
               onClick={() => setQuery(example.query)}
-              className="workspace-feedback min-h-11 min-w-11 rounded-full border border-border px-2.5 text-xs text-muted-foreground hover:bg-surface-subtle"
+              className="workspace-feedback min-h-11 min-w-11 rounded-[10px] border border-border px-2.5 text-xs text-muted-foreground hover:bg-surface-subtle"
             >
               <span className="font-medium text-foreground">{example.query}</span> · {example.label}
             </button>

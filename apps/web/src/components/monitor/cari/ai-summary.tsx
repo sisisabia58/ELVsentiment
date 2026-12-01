@@ -33,8 +33,8 @@ export function AiSummary(props: {
       : "Ringkasan belum tersedia. Hasil pencarian tetap ditampilkan.";
   if (status !== "done" || !ai?.overallSummary.trim() || !sources.length) {
     return (
-      <section className="rounded-[14px] border border-border bg-surface p-4 shadow-card" aria-busy={waiting}>
-        <h2 className="text-[15px] font-semibold text-foreground">Ringkasan AI</h2>
+      <section className="rounded-[18px] border border-border bg-surface p-4 shadow-card sm:p-5" aria-busy={waiting}>
+        <h2 className="font-heading text-base font-medium tracking-[-0.02em] text-foreground">Ringkasan AI</h2>
         <p className="mt-2 text-[13px] text-muted-foreground">{message}</p>
       </section>
     );
@@ -45,8 +45,8 @@ export function AiSummary(props: {
   const themes = supportedThemes(ai, sample);
   const postCount = [...sample.values()].filter((source) => source.kind === "post").length;
   return (
-    <section className="rounded-[14px] border border-border bg-surface p-4 shadow-card">
-      <h2 className="text-[15px] font-semibold text-foreground">Ringkasan AI</h2>
+    <section className="rounded-[18px] border border-border bg-surface p-4 shadow-card sm:p-5">
+      <h2 className="font-heading text-base font-medium tracking-[-0.02em] text-foreground">Ringkasan AI</h2>
       <p className="mt-2 text-base leading-6 wrap-anywhere text-foreground">{ai.overallSummary}</p>
       <EvidenceLinks sources={sources} label="Sumber ringkasan" />
       <p className="mt-2 text-[12px] text-muted-foreground">

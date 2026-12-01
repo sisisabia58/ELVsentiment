@@ -211,10 +211,10 @@ export function ProgressPanel(props: { snapshot: SearchSnapshot; now?: Date; aiE
             : "Sumber selesai";
 
   return (
-    <section className="rounded-xl border border-border bg-surface shadow-card">
+    <section className="rounded-[18px] border border-border bg-surface shadow-card">
       <div className="space-y-3 px-3 py-3 sm:px-4">
         <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
-          <h2 className="font-semibold tabular-nums text-foreground">
+          <h2 className="font-heading text-base font-medium tabular-nums tracking-[-0.01em] text-foreground">
             {snapshot.totals.results} hasil cocok
           </h2>
           <p className="text-xs tabular-nums text-muted-foreground">

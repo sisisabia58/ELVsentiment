@@ -352,7 +352,7 @@ export function SearchDetail(props: {
           </p>
         ) : null}
       </div>
-      <section className="min-w-0 rounded-xl bg-surface p-4 shadow-card sm:p-5">
+      <section className="min-w-0 rounded-[18px] border border-border bg-surface p-4 shadow-card sm:p-5">
         <div className="flex min-w-0 items-start gap-2.5">
           <span aria-hidden="true" className="shrink-0 font-mono font-semibold text-primary">$</span>
           <div className="min-w-0">
@@ -413,7 +413,7 @@ export function SearchDetail(props: {
         </p>
       ) : null}
       {legacy ? (
-        <div className="mt-5 rounded-[14px] border border-border bg-surface px-5 py-4 text-[13px]">
+        <div className="mt-5 rounded-[18px] border border-border bg-surface px-5 py-4 text-[13px]">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <p className="text-muted-foreground">
               {snapshot.results.length > 0
@@ -428,7 +428,7 @@ export function SearchDetail(props: {
         <ProgressPanel key={search.id} snapshot={snapshot} now={now} aiEnabled={aiEnabled} moreActions={moreActions} />
       </div>
       {!legacy && !running && !failureCopy && snapshot.results.length === 0 ? (
-        <p className="mt-5 rounded-[14px] border border-border bg-surface px-5 py-4 text-[13px] text-muted-foreground">
+        <p className="mt-5 rounded-[18px] border border-border bg-surface px-5 py-4 text-[13px] text-muted-foreground">
           Tidak ada hasil yang cocok dengan kata kunci.
         </p>
       ) : null}
@@ -518,10 +518,10 @@ export function SearchScreen(props: { history: SearchHistoryRow[]; now: string; 
           <Search className="size-3.5 shrink-0" aria-hidden="true" />
           Hingga {LAUNCH_PLATFORMS.length} sumber · hasil dalam ±30 detik
         </span>
-        <h2 className="mt-2 text-2xl font-semibold leading-tight tracking-tight text-foreground md:text-4xl">
+        <h2 className="mt-3 font-heading text-3xl font-medium leading-[1.05] tracking-[-0.03em] text-foreground md:text-[44px]">
           Apa kata orang tentang merek Anda?
         </h2>
-        <p className="mt-2 max-w-xl leading-6 text-muted-foreground">
+        <p className="mt-3 max-w-xl text-[15px] leading-6 text-muted-foreground">
           {aiEnabled
             ? "Ketik merek, produk, atau topik. Kami mencari di media sosial dan web sekarang juga, lalu merangkum apa yang dibicarakan — lengkap dengan kutipan aslinya."
             : "Ketik merek, produk, atau topik. Kami mencari di media sosial dan web, lalu menampilkan hasilnya."}
@@ -546,7 +546,7 @@ export function SearchScreen(props: { history: SearchHistoryRow[]; now: string; 
               type="button"
               disabled={starting}
               onClick={() => void startExample(example.query)}
-              className="workspace-feedback group flex min-h-11 min-w-0 items-center gap-3 rounded-xl bg-surface px-3 py-2.5 text-left shadow-card hover:bg-info-bg disabled:opacity-60"
+              className="workspace-feedback group flex min-h-11 min-w-0 items-center gap-3 rounded-[16px] border border-border bg-surface px-3 py-2.5 text-left shadow-card hover:bg-info-bg disabled:opacity-60"
             >
               <PlatformTile platform={LAUNCH_PLATFORMS[index] ?? "threads"} size={32} />
               <span className="min-w-0 flex-1">
@@ -581,7 +581,7 @@ export function SearchScreen(props: { history: SearchHistoryRow[]; now: string; 
           ].map((panel) => {
             const Icon = panel.icon;
             return (
-              <div key={panel.title} className="min-w-0 rounded-xl bg-surface-subtle p-4">
+              <div key={panel.title} className="min-w-0 rounded-[16px] border border-border/70 bg-surface-subtle p-4">
                 <span className="grid h-8 w-8 place-items-center rounded-lg bg-info-bg text-primary">
                   <Icon className="size-4" aria-hidden="true" />
                 </span>
