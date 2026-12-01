@@ -1,10 +1,20 @@
 // @vitest-environment jsdom
 import { cleanup, render, screen } from "@testing-library/react";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import type { SearchSnapshot } from "@/monitor/search/load";
 import { SearchLoading } from "./search-loading";
 
-afterEach(cleanup);
+let reducedMotion = false;
+
+vi.mock("motion/react", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("motion/react")>();
+  return { ...actual, useReducedMotion: () => reducedMotion };
+});
+
+afterEach(() => {
+  reducedMotion = false;
+  cleanup();
+});
 
 const now = new Date("2026-12-01T00:00:10.000Z");
 
@@ -58,5 +68,17 @@ describe("search loading", () => {
     expect(screen.getByText(/Threads/)).toBeTruthy();
     expect(screen.getAllByText(/Gagal/).length).toBeGreaterThan(0);
     expect(screen.getAllByText(/Mencari/).length).toBeGreaterThan(0);
+  });
+});
+
+describe("search loading with reduced motion", () => {
+  it("keeps every step readable without the ring animation", () => {
+    reducedMotion = true;
+    render(<SearchLoading snapshot={snapshot} now={now} isMobile={false} />);
+    expect(screen.getByText("Mendengarkan percakapan…")).toBeTruthy();
+    expect(screen.getByText("Mencari sumber")).toBeTruthy();
+    expect(screen.getByText("Membaca balasan")).toBeTruthy();
+    expect(screen.getByText("Menyusun ringkasan")).toBeTruthy();
+    expect(screen.getByRole("progressbar").getAttribute("aria-valuenow")).toBe("2");
   });
 });

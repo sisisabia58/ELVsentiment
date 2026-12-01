@@ -233,8 +233,8 @@ describe("SearchDetail", () => {
   });
 
   it("waits for the summary on mobile and opens final when it settles", async () => {
-    const desktop = { matches: true, addEventListener: vi.fn(), removeEventListener: vi.fn() };
-    vi.stubGlobal("matchMedia", () => desktop);
+    const mobile = { matches: true, addEventListener: vi.fn(), removeEventListener: vi.fn() };
+    vi.stubGlobal("matchMedia", () => mobile);
     const done = finishedSnapshot();
     done.search.summaryStatus = "running";
     const { rerender } = render(<SearchDetail initialSnapshot={done} aiEnabled />);

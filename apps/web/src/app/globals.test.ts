@@ -6,8 +6,9 @@ const cssPath = path.join(import.meta.dirname, "globals.css");
 const css = readFileSync(cssPath, "utf8");
 
 describe("globals.css", () => {
-  it("points the sans font at Geist and does not copy dark tokens onto :root", () => {
-    expect(css).toContain("--font-sans: var(--font-inter)");
+  it("points the sans and heading fonts at the editorial faces and does not copy dark tokens onto :root", () => {
+    expect(css).toContain("--font-sans: var(--font-instrument)");
+    expect(css).toContain("--font-heading: var(--font-funnel)");
     expect(css).not.toContain("@media (prefers-color-scheme: dark)");
   });
 
