@@ -1,0 +1,62 @@
+// @vitest-environment jsdom
+import { cleanup, render, screen } from "@testing-library/react";
+import { afterEach, describe, expect, it } from "vitest";
+import type { SearchSnapshot } from "@/monitor/search/load";
+import { SearchLoading } from "./search-loading";
+
+afterEach(cleanup);
+
+const now = new Date("2026-12-01T00:00:10.000Z");
+
+const snapshot = {
+  search: {
+    id: "s1",
+    query: "barayam",
+    intent: "phrase",
+    filters: { dateWindow: "all", sort: "relevance", language: "all" },
+    status: "running",
+    summaryStatus: "pending",
+    overallStance: null,
+    errorCode: null,
+    commentStatus: "running",
+    createdAt: "2026-12-01T00:00:00.000Z",
+    startedAt: "2026-12-01T00:00:00.000Z",
+    finishedAt: null,
+  },
+  sources: [
+    { platform: "threads", state: "answered", resultCount: 2, latencyMs: 1000, safeDetail: "ok", updatedAt: "2026-12-01T00:00:02.000Z" },
+    { platform: "tiktok", state: "failed", resultCount: 0, latencyMs: null, safeDetail: "deadline", updatedAt: "2026-12-01T00:00:03.000Z" },
+    { platform: "instagram", state: "searching", resultCount: 0, latencyMs: null, safeDetail: "", updatedAt: "2026-12-01T00:00:03.000Z" },
+  ],
+  totals: { sources: 3, done: 1, results: 2 },
+  results: [{ id: "r1", text: "result text", platform: "threads" }],
+  comments: [],
+  ai: null,
+  questions: [],
+} as unknown as SearchSnapshot;
+
+describe("search loading", () => {
+  it("shows live steps and never shows result cards", () => {
+    render(<SearchLoading snapshot={snapshot} now={now} isMobile={false} />);
+    expect(screen.getByText("Mendengarkan percakapan…")).toBeTruthy();
+    expect(screen.getByText(/barayam/)).toBeTruthy();
+    expect(screen.getByText("Mencari sumber")).toBeTruthy();
+    expect(screen.getByText("Membaca balasan")).toBeTruthy();
+    expect(screen.getByText("Menyusun ringkasan")).toBeTruthy();
+    expect(screen.queryByText("result text")).toBeNull();
+  });
+
+  it("uses settled sources for the progress bar", () => {
+    render(<SearchLoading snapshot={snapshot} now={now} isMobile={false} />);
+    const bar = screen.getByRole("progressbar");
+    expect(bar.getAttribute("aria-valuenow")).toBe("2");
+    expect(bar.getAttribute("aria-valuemax")).toBe("3");
+  });
+
+  it("keeps every source state as text", () => {
+    render(<SearchLoading snapshot={snapshot} now={now} isMobile />);
+    expect(screen.getByText(/Threads/)).toBeTruthy();
+    expect(screen.getAllByText(/Gagal/).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/Mencari/).length).toBeGreaterThan(0);
+  });
+});
