@@ -1,5 +1,4 @@
 import type { ReactNode } from "react";
-import { Activity } from "lucide-react";
 import { cn } from "cn";
 import { describeChange, formatNumber, formatSigned } from "@/monitor/format";
 import { MANUAL_ROUTE_LABEL, type PresentedManualRoute } from "@/monitor/present";
@@ -13,13 +12,31 @@ export function ManualRouteTag({ destination }: Pick<PresentedManualRoute, "dest
   );
 }
 
+export function SonarMark({ size = 30, className }: { size?: number; className?: string }) {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 30 30"
+      fill="none"
+      data-sonar-mark
+      aria-hidden="true"
+      className={className}
+    >
+      <circle cx="8.5" cy="15" r="2.4" fill="currentColor" />
+      <path d="M13.2 9.6a7.6 7.6 0 0 1 0 10.8" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+      <path d="M17.4 6.4a12.2 12.2 0 0 1 0 17.2" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+    </svg>
+  );
+}
+
 export function Wordmark() {
   return (
     <span className="inline-flex items-center gap-2.5">
-      <span className="grid size-7 place-items-center rounded-lg bg-primary text-primary-foreground shadow-sm">
-        <Activity className="size-4" strokeWidth={2.5} aria-hidden="true" />
+      <span className="grid size-[30px] place-items-center rounded-[10px] border border-border bg-surface text-primary shadow-[inset_0_1px_0_rgba(255,255,255,0.8)] ring-[3px] ring-primary/10">
+        <SonarMark size={22} />
       </span>
-      <span className="text-[15px] font-semibold tracking-tight text-foreground">Sentiment Monitor</span>
+      <span className="font-heading text-[15px] font-semibold tracking-[-0.02em] text-foreground">Sentiment Monitor</span>
     </span>
   );
 }
