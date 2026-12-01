@@ -219,8 +219,68 @@ function expectFortyFour(element: Element | null | undefined) {
   expect(className).toMatch(/min-w-\[44px\]|min-w-11|w-full/);
 }
 
-describe("dashboard cari navigation and source filters", () => {
-  it("keeps the Cari section on the dashboard when search is enabled", () => {
+describe("dashboard stale range and triage labels", () => {
+  it("points to a longer range when the project has older mentions but none in 7 days", () => {
+    render(
+      <DashboardScreen
+        {...base}
+        brandName="Ayam Geprek Pak Gembus"
+        projectId="p1"
+        outcome="succeeded"
+        hasOlderMentions
+        collection={null}
+      />,
+    );
+    expect(screen.getByText(/Tidak ada sebutan dalam 7 hari/)).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Coba 30 hari" }).getAttribute("href")).toContain("rentang=30");
+    expect(screen.getByRole("link", { name: "Coba 90 hari" }).getAttribute("href")).toContain("rentang=90");
+  });
+
+  it("does not show the range hint when there are no older mentions", () => {
+    render(
+      <DashboardScreen
+        {...base}
+        brandName="Ayam Geprek Pak Gembus"
+        projectId="p1"
+        outcome="succeeded"
+        collection={null}
+      />,
+    );
+    expect(screen.queryByText(/Tidak ada sebutan dalam 7 hari/)).toBeNull();
+  });
+
+  it("labels the pending count as triage for a triage-enabled project", () => {
+    render(
+      <DashboardScreen
+        {...base}
+        brandName="Ayam Geprek Pak Gembus"
+        projectId="p1"
+        outcome="succeeded"
+        pending={0}
+        triageEnabled
+        collection={null}
+      />,
+    );
+    expect(screen.getByText("Menunggu tinjauan 0")).toBeTruthy();
+    expect(screen.queryByText("Menunggu penilaian 0")).toBeNull();
+  });
+
+  it("keeps the legacy scoring label for a legacy project", () => {
+    render(
+      <DashboardScreen
+        {...base}
+        brandName="Ayam Geprek Pak Gembus"
+        projectId="p1"
+        outcome="succeeded"
+        pending={2}
+        collection={null}
+      />,
+    );
+    expect(screen.getByText("Menunggu penilaian 2")).toBeTruthy();
+  });
+});
+
+describe("dashboard cari navigation and source filters", () => {  it("keeps the Cari section on the dashboard when search is enabled", () => {
     const { rerender } = render(
       <DashboardScreen
         {...base}

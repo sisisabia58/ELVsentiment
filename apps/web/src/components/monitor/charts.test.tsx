@@ -26,6 +26,22 @@ describe("sentiment charts", () => {
     expect(legend.textContent).toContain("Negatif");
   });
 
+  it("summarizes many missing chart days instead of listing every date", () => {
+    const many: ChartPoint[] = Array.from({ length: 10 }, (_, index) => ({
+      date: `2026-11-${String(index + 1).padStart(2, "0")}`,
+      label: `${index + 1} Nov`,
+      positif: index === 0 ? 1 : null,
+      netral: index === 0 ? 0 : null,
+      negatif: index === 0 ? 0 : null,
+      total: index === 0 ? 1 : null,
+      score: index === 0 ? 100 : null,
+      attention: 0,
+    }));
+    render(<TrendChart points={many} periodLabel="30 hari" />);
+    expect(screen.getByText(/Tidak ada data pada 9 hari dalam rentang ini/)).toBeTruthy();
+    expect(screen.queryByText(/10 Nov/)).toBeNull();
+  });
+
   it("hides the decorative donut internals from assistive technology", () => {
     const { container } = render(<CompositionChart positif={2} netral={1} negatif={1} />);
     const chart = screen.getByRole("img", { name: "Komposisi sentimen" });

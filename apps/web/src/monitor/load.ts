@@ -21,6 +21,7 @@ export type ProjectSummary = {
   nextRunAt: string | null;
   lastCollectedAt: string | null;
   keywordCount: number;
+  triageEnabled?: boolean;
 };
 
 export type RecordedSourceState = "ready" | "unavailable" | "authorization_failed" | "rate_limited";
@@ -215,8 +216,9 @@ export async function loadWorkspace(
       next_run_at: string | Date | null;
       last_collected_at: string | Date | null;
       keyword_count: number | string;
+      pantau_filter_triage: boolean;
     }>(
-      `select p.id, p.brand_name, s.enabled_sources,
+      `select p.id, p.brand_name, p.pantau_filter_triage, s.enabled_sources,
               sch.enabled, sch.interval_hours, sch.cadence, sch.daily_minute, sch.next_run_at, sch.last_collected_at,
               (select count(*) from keyword_variants k where k.project_id = p.id and k.active) as keyword_count
        from projects p
@@ -240,6 +242,7 @@ export async function loadWorkspace(
         nextRunAt: iso(row.next_run_at),
         lastCollectedAt: iso(row.last_collected_at),
         keywordCount: Number(row.keyword_count ?? 0),
+        triageEnabled: row.pantau_filter_triage === true,
       };
     });
     const requested = requestedProjectId?.trim() ?? "";

@@ -7,6 +7,11 @@ import { formatNumber } from "@/monitor/format";
 
 const COLORS = { positif: "var(--positif)", netral: "var(--netral)", negatif: "var(--negatif)" };
 
+function gapSummary(gaps: ChartPoint[]): string {
+  if (gaps.length <= 6) return `Tidak ada data: ${gaps.map((point) => point.label).join(", ")}`;
+  return `Tidak ada data pada ${gaps.length} hari dalam rentang ini.`;
+}
+
 export function TrendChart(props: { points: ChartPoint[]; periodLabel: string }) {
   const [table, setTable] = useState(false);
   const gaps = props.points.filter((point) => point.total === null);
@@ -80,7 +85,7 @@ export function TrendChart(props: { points: ChartPoint[]; periodLabel: string })
         </div>
       )}
       {!table && gaps.length > 0 ? (
-        <p className="mt-2 text-xs text-muted-foreground">Tidak ada data: {gaps.map((point) => point.label).join(", ")}</p>
+        <p className="mt-2 text-xs text-muted-foreground">{gapSummary(gaps)}</p>
       ) : null}
       {!table ? (
         <ul aria-label="Legenda tren sentimen" className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
@@ -198,7 +203,7 @@ export function VolumeChart(props: { points: ChartPoint[] }) {
           </ResponsiveContainer>
         </div>
       )}
-      {gaps.length > 0 ? <p className="mt-2 text-xs text-muted-foreground">Tidak ada data: {gaps.map((point) => point.label).join(", ")}</p> : null}
+      {gaps.length > 0 ? <p className="mt-2 text-xs text-muted-foreground">{gapSummary(gaps)}</p> : null}
     </div>
   );
 }
