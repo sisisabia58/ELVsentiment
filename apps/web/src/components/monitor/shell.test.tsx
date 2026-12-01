@@ -72,6 +72,16 @@ describe("cari sekarang navigation", () => {
 });
 
 describe("workspace shell", () => {
+  it("uses the warm sidebar surface and the sonar mark", () => {
+    const { container } = render(
+      <WorkspaceShell {...baseProps} searchEnabled>
+        <p>Konten</p>
+      </WorkspaceShell>,
+    );
+    expect(container.querySelector("aside")?.className).toContain("bg-sidebar");
+    expect(container.querySelector("[data-sonar-mark]")).toBeTruthy();
+  });
+
   it("mobile drawer preserves active navigation and restores focus", async () => {
     render(
       <WorkspaceShell {...baseProps} active="/cari/riwayat" searchEnabled>
