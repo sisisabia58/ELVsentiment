@@ -71,6 +71,44 @@ describe("search loading", () => {
   });
 });
 
+describe("search loading announcements", () => {
+  it("keeps the timer out of the live region", () => {
+    render(<SearchLoading snapshot={snapshot} now={now} isMobile={false} />);
+    const statuses = screen.getAllByRole("status");
+    expect(statuses).toHaveLength(1);
+    expect(statuses[0].className).toContain("sr-only");
+    expect(statuses[0].textContent).not.toContain("dtk");
+    expect(statuses[0].textContent).toContain("2 dari 3");
+  });
+
+  it("shows the reconnecting line when polling fails", () => {
+    render(<SearchLoading snapshot={snapshot} now={now} isMobile={false} stale />);
+    expect(screen.getByText("Koneksi terputus. Mencoba lagi…")).toBeTruthy();
+  });
+
+  it("keeps all eight source tiles off the sonar centre", () => {
+    const platforms = ["threads", "instagram", "tiktok", "x", "youtube", "facebook", "reddit", "linkedin"];
+    const many = {
+      ...snapshot,
+      sources: platforms.map((platform, index) => ({
+        platform,
+        state: index === 0 ? "answered" : index === 1 ? "failed" : "searching",
+        resultCount: index === 0 ? 2 : 0,
+        latencyMs: null,
+        safeDetail: "",
+        updatedAt: "2026-12-01T00:00:03.000Z",
+      })),
+      totals: { sources: 8, done: 1, results: 2 },
+    } as unknown as SearchSnapshot;
+    const { container } = render(<SearchLoading snapshot={many} now={now} isMobile={false} />);
+    const tiles = [...container.querySelectorAll<HTMLElement>("[data-ring-slot]")];
+    expect(tiles).toHaveLength(8);
+    for (const tile of tiles) {
+      expect(tile.style.left === "50%" && tile.style.top === "50%").toBe(false);
+    }
+  });
+});
+
 describe("search loading with reduced motion", () => {
   it("keeps every step readable without the ring animation", () => {
     reducedMotion = true;

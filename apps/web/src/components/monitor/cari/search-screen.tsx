@@ -15,7 +15,7 @@ import {
 } from "@/monitor/search/filters";
 import type { SearchSnapshot, SnapshotComment } from "@/monitor/search/load";
 import { LAUNCH_PLATFORMS, SEARCH_PLATFORM_NAME } from "@/monitor/search/platforms";
-import { CARI_RECHECK_MS, cariReadiness, cariTimedOut, isCariFinal } from "@/monitor/search/readiness";
+import { CARI_RECHECK_MS, cariDeadline, cariReadiness, isCariFinal } from "@/monitor/search/readiness";
 import { monitorAsProjectAction, startMoreSourceAction, startSearchAction } from "@/app/cari/start-action";
 import { SearchForm, EXAMPLE_SEARCHES, type SearchFormInput } from "./search-form";
 import { HistoryList } from "./history-list";
@@ -189,16 +189,14 @@ export function SearchDetail(props: {
   const [mountedAt] = useState(() => Date.now());
   const [recheckUntil, setRecheckUntil] = useState<number | null>(null);
   const now = useNow(props.now);
-  const timedOut = cariTimedOut({
+  const timeoutAt = recheckUntil ?? cariDeadline({
     startedAt: props.initialSnapshot.search.startedAt,
     mountedAt,
-    now: now.getTime(),
-    recheckUntil,
   });
   const { snapshot, stale, refresh } = useSearchPoll(
     props.initialSnapshot.search.id,
     props.initialSnapshot,
-    { enabled: !timedOut },
+    { timeoutAt },
   );
   const router = useRouter();
   const isMobile = useIsMobile();
@@ -243,7 +241,6 @@ export function SearchDetail(props: {
     }
   }
 
-  const detail = useRef<HTMLDivElement>(null);
   const stickySearch = useRef<HTMLDivElement>(null);
 
   const [monitorError, setMonitorError] = useState<string | null>(null);
@@ -285,11 +282,13 @@ export function SearchDetail(props: {
     recheckUntil,
   });
 
-  useLayoutEffect(() => {
-    const container = detail.current;
-    const form = stickySearch.current;
-    if (!container || !form) return;
-    const measure = () => container.style.setProperty(
+  // AnimatePresence mounts the final tree after the loader exits, so measure
+  // and focus from the final tree's own mount instead of the phase change.
+  const measureFinal = useCallback((node: HTMLDivElement | null) => {
+    if (!node) return;
+    const form = stickySearch.current ?? node.querySelector<HTMLElement>(".cari-sticky-search");
+    if (!form) return;
+    const measure = () => node.style.setProperty(
       "--cari-search-height",
       `${form.getBoundingClientRect().height}px`,
     );
@@ -298,10 +297,8 @@ export function SearchDetail(props: {
     const observer = new ResizeObserver(measure);
     observer.observe(form);
     return () => observer.disconnect();
-  }, [readiness.phase]);
+  }, []);
 
-  // AnimatePresence mounts the final tree after the loader exits, so focus
-  // from the mount itself instead of an effect that runs before it exists.
   const focusFinalHeading = useCallback((node: HTMLHeadingElement | null) => {
     node?.focus({ preventScroll: true });
   }, []);
@@ -334,7 +331,7 @@ export function SearchDetail(props: {
   );
 
   const finalView = (
-    <div ref={detail} className="cari-search-detail mt-5 min-w-0">
+    <div ref={measureFinal} className="cari-search-detail mt-5 min-w-0">
       {/* The mobile workspace header scrolls with the page. */}
       <div ref={stickySearch} className="cari-sticky-search sticky top-[env(safe-area-inset-top,0px)] z-30 mb-4">
         <SearchForm
@@ -356,6 +353,7 @@ export function SearchDetail(props: {
           <span aria-hidden="true" className="shrink-0 font-mono font-semibold text-primary">$</span>
           <div className="min-w-0">
             <h1 ref={focusFinalHeading} tabIndex={-1} className="wrap-anywhere font-heading text-lg font-medium tracking-[-0.02em] outline-none sm:text-xl">cari &quot;{search.query}&quot;</h1>
+            <p className="sr-only" role="status">Hasil pencarian siap</p>
             <p className="mt-1 wrap-anywhere text-sm text-muted-foreground">{filterSummary(search.filters)}</p>
           </div>
         </div>
@@ -467,7 +465,7 @@ export function SearchDetail(props: {
           exit={reduceMotion ? undefined : { opacity: 0, scale: 0.99 }}
           transition={{ duration: reduceMotion ? 0 : 0.22 }}
         >
-          <SearchLoading snapshot={snapshot} now={now} isMobile={isMobile} />
+          <SearchLoading snapshot={snapshot} now={now} isMobile={isMobile} stale={stale} />
         </motion.div>
       ) : readiness.phase === "timeout" ? (
         <motion.div
@@ -479,6 +477,7 @@ export function SearchDetail(props: {
           <SearchTimeout
             query={search.query}
             sources={snapshot.sources}
+            error={error}
             rerunning={starting}
             onRecheck={() => {
               setRecheckUntil(Date.now() + CARI_RECHECK_MS);

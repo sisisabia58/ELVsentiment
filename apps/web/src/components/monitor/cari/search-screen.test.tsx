@@ -194,6 +194,27 @@ it("updates the result scroll offset as the sticky search form changes height", 
   }
 });
 
+it("measures the sticky search after the loader hands over", async () => {
+  const height = 155;
+  class SearchResizeObserver {
+    constructor(callback: () => void) { void callback; }
+    observe() {}
+    disconnect() {}
+  }
+  vi.stubGlobal("ResizeObserver", SearchResizeObserver);
+  const measure = vi.spyOn(HTMLElement.prototype, "getBoundingClientRect")
+    .mockImplementation(() => ({ height }) as DOMRect);
+  try {
+    const { rerender } = render(<SearchDetail initialSnapshot={snapshot()} />);
+    rerender(<SearchDetail initialSnapshot={finishedSnapshot()} />);
+    const result = await screen.findByText("antrean barayam ciledug tadi malem");
+    await waitFor(() => expect(result.closest<HTMLElement>("[style*='--cari-search-height']")?.style
+      .getPropertyValue("--cari-search-height")).toBe("155px"));
+  } finally {
+    measure.mockRestore();
+  }
+});
+
 describe("SearchDetail", () => {
   it("shows the loading screen instead of partial results", () => {
     render(<SearchDetail initialSnapshot={snapshot()} />);
@@ -238,11 +259,43 @@ describe("SearchDetail", () => {
     expect(screen.queryByText("Mendengarkan percakapan…")).toBeNull();
   });
 
+  it("shows a failed mobile search immediately even with summary pending", () => {
+    vi.stubGlobal("matchMedia", () => ({ matches: true, addEventListener: vi.fn(), removeEventListener: vi.fn() }));
+    const failed = finishedSnapshot();
+    failed.search.status = "failed";
+    failed.search.commentStatus = "pending";
+    failed.search.summaryStatus = "pending";
+    failed.search.errorCode = "deadline";
+    render(<SearchDetail initialSnapshot={failed} aiEnabled />);
+    expect(screen.getByText(/Waktu pencarian habis/)).toBeTruthy();
+    expect(screen.queryByText("Mendengarkan percakapan…")).toBeNull();
+    expect(screen.queryByText("Pencarian terlalu lama")).toBeNull();
+  });
+
   it("shows the timeout state for an old running search", () => {
     const old = snapshot();
     old.search.startedAt = new Date(0).toISOString();
     render(<SearchDetail initialSnapshot={old} now={new Date(90_001).toISOString()} />);
     expect(screen.getByText("Pencarian terlalu lama")).toBeTruthy();
+  });
+
+  it("shows the reconnecting line inside the loader while polling fails", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new Error("offline")));
+    const fresh = snapshot();
+    fresh.search.startedAt = new Date().toISOString();
+    render(<SearchDetail initialSnapshot={fresh} now={new Date().toISOString()} />);
+    expect(screen.getByText("Mendengarkan percakapan…")).toBeTruthy();
+    expect(await screen.findByText("Koneksi terputus. Mencoba lagi…", {}, { timeout: 3000 })).toBeTruthy();
+    expect(screen.getByText("Mendengarkan percakapan…")).toBeTruthy();
+  });
+
+  it("surfaces a failed rerun from the timeout screen", async () => {
+    vi.mocked(startSearchAction).mockResolvedValue({ ok: false, error: "daily_limit" });
+    const old = snapshot();
+    old.search.startedAt = new Date(0).toISOString();
+    render(<SearchDetail initialSnapshot={old} now={new Date(90_001).toISOString()} />);
+    fireEvent.click(screen.getByRole("button", { name: "Cari ulang" }));
+    expect(await screen.findByText("Batas pencarian hari ini sudah tercapai. Coba lagi besok.")).toBeTruthy();
   });
 
   it("waits for the summary on mobile and opens final when it settles", async () => {
@@ -255,6 +308,30 @@ describe("SearchDetail", () => {
     rerender(<SearchDetail initialSnapshot={{ ...done, search: { ...done.search, summaryStatus: "done" } }} aiEnabled />);
     await waitFor(() => expect(screen.queryByText("Mendengarkan percakapan…")).toBeNull());
     expect(screen.getByText("antrean barayam ciledug tadi malem")).toBeTruthy();
+  });
+
+  it("keeps polling a finished search past the cap for more results", async () => {
+    const initial = finishedSnapshot();
+    const tiktok = {
+      ...initial.sources[0],
+      platform: "tiktok",
+      more: { state: "available" as const, added: null, generation: 0 },
+    };
+    initial.sources = [tiktok, initial.sources[1]];
+    initial.results = [post({ platform: "tiktok" })];
+    vi.mocked(startMoreSourceAction).mockResolvedValue({ ok: true, jobId: "more-job" });
+    const updated = {
+      ...initial,
+      sources: [{ ...tiktok, more: { state: "exhausted" as const, added: 1, generation: 1 } }, initial.sources[1]],
+      results: [...initial.results, post({ platform: "tiktok", id: "r2", text: "hasil tambahan yang cocok" })],
+    };
+    const fetchMock = vi.fn().mockResolvedValue({ ok: true, json: async () => updated });
+    vi.stubGlobal("fetch", fetchMock);
+    render(<SearchDetail initialSnapshot={initial} now={new Date("2026-11-17T00:00:00Z").toISOString()} />);
+    fireEvent.click(screen.getByRole("button", { name: "TikTok 1" }));
+    fireEvent.click(screen.getByRole("button", { name: "Cari lagi di TikTok" }));
+    expect(await screen.findByText("hasil tambahan yang cocok", {}, { timeout: 3000 })).toBeTruthy();
+    expect(fetchMock).toHaveBeenCalled();
   });
 
   it("keeps the old receipt and reruns its query and filters with no verified evidence", async () => {
@@ -301,6 +378,7 @@ describe("SearchDetail", () => {
       const initial = snapshot({
         results: [post(), post({ id: "r2", platform: "reddit", text: "unggahan Reddit" })],
       });
+      initial.search.startedAt = new Date().toISOString();
       const done = finishedSnapshot();
       done.results = initial.results;
       const fetchSnapshot = vi.fn().mockResolvedValue({ ok: true, json: async () => done });

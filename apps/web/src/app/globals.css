@@ -151,8 +151,7 @@
     transition: width var(--motion-duration) ease-out;
   }
 
-  .cari-reveal,
-  .cari-results article[id^="hasil-"] {
+  .cari-reveal {
     animation: cari-reveal var(--motion-duration) ease-out;
   }
 
@@ -169,8 +168,7 @@
       transition: none;
     }
 
-    .cari-reveal,
-    .cari-results article[id^="hasil-"] {
+    .cari-reveal {
       animation: none;
     }
   }

@@ -7,12 +7,14 @@ import { platformName } from "./platform-tile";
 export function SearchTimeout({
   query,
   sources,
+  error,
   onRecheck,
   onRerun,
   rerunning,
 }: {
   query: string;
   sources: SnapshotSource[];
+  error?: string | null;
   onRecheck: () => void;
   onRerun: () => void;
   rerunning?: boolean;
@@ -48,6 +50,9 @@ export function SearchTimeout({
           {rerunning ? "Memulai…" : "Cari ulang"}
         </button>
       </div>
+      {error ? (
+        <p role="alert" className="mt-3 text-[13px] text-negatif">{error}</p>
+      ) : null}
       <p className="mt-3 text-[12px] text-muted-foreground">
         Periksa lagi melanjutkan pencarian yang sama. Cari ulang memakai 1 kredit.
       </p>
@@ -57,7 +62,13 @@ export function SearchTimeout({
             <li key={source.platform} className="flex items-center justify-between gap-3 py-1">
               <span>{platformName(source.platform)}</span>
               <span className={source.state === "failed" ? "text-warning" : ""}>
-                {source.state === "answered" ? `Selesai · ${source.resultCount}` : source.state === "failed" ? "Gagal" : "Belum selesai"}
+                {source.state === "answered"
+                  ? `Selesai · ${source.resultCount}`
+                  : source.state === "failed"
+                    ? "Gagal"
+                    : source.state === "unavailable"
+                      ? "Tidak tersedia"
+                      : "Belum selesai"}
               </span>
             </li>
           ))}

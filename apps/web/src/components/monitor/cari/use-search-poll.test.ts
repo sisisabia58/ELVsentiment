@@ -33,4 +33,26 @@ describe("useSearchPoll", () => {
     act(() => vi.advanceTimersByTime(100));
     expect(fetchMock).not.toHaveBeenCalled();
   });
+
+  it("stops polling a running search at the timeout", () => {
+    vi.useFakeTimers();
+    const fetchMock = vi.fn();
+    vi.stubGlobal("fetch", fetchMock);
+    renderHook(() => useSearchPoll("s1", snapshot, { intervalMs: 10, timeoutAt: Date.now() - 1 }));
+    act(() => vi.advanceTimersByTime(100));
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("still polls a finished search past the timeout", () => {
+    vi.useFakeTimers();
+    const finished = {
+      ...snapshot,
+      search: { ...snapshot.search, status: "succeeded", summaryStatus: "running" },
+    } as SearchSnapshot;
+    const fetchMock = vi.fn().mockResolvedValue({ ok: true, json: async () => finished });
+    vi.stubGlobal("fetch", fetchMock);
+    renderHook(() => useSearchPoll("s1", finished, { intervalMs: 10, timeoutAt: Date.now() - 1 }));
+    act(() => vi.advanceTimersByTime(50));
+    expect(fetchMock).toHaveBeenCalled();
+  });
 });

@@ -18,14 +18,14 @@ const STATE_LABEL: Record<string, string> = {
 };
 
 const RING_POSITIONS = [
-  { left: "50%", top: "0%" },
-  { left: "86%", top: "18%" },
-  { left: "96%", top: "54%" },
-  { left: "72%", top: "86%" },
-  { left: "28%", top: "86%" },
-  { left: "4%", top: "54%" },
-  { left: "14%", top: "18%" },
-  { left: "50%", top: "50%" },
+  { left: "50%", top: "8%" },
+  { left: "84%", top: "22%" },
+  { left: "92%", top: "50%" },
+  { left: "84%", top: "78%" },
+  { left: "50%", top: "92%" },
+  { left: "16%", top: "78%" },
+  { left: "8%", top: "50%" },
+  { left: "16%", top: "22%" },
 ];
 
 function stepStatus(snapshot: SearchSnapshot, settled: number, total: number): { sources: string; comments: string; summary: string } {
@@ -55,10 +55,12 @@ export function SearchLoading({
   snapshot,
   now,
   isMobile,
+  stale = false,
 }: {
   snapshot: SearchSnapshot;
   now: Date;
   isMobile: boolean;
+  stale?: boolean;
 }) {
   const reduce = useReducedMotion();
   const total = snapshot.sources.length;
@@ -71,12 +73,14 @@ export function SearchLoading({
 
   return (
     <section
-      role="status"
-      aria-live="polite"
       aria-label="Mencari percakapan"
       className="relative mt-5 min-w-0 overflow-hidden rounded-[22px] border border-border bg-surface px-5 py-10 shadow-card sm:px-8 sm:py-14"
     >
       <div aria-hidden="true" className="pointer-events-none absolute inset-0 opacity-60 [background-image:radial-gradient(circle_at_1px_1px,var(--border)_1px,transparent_0)] [background-size:18px_18px] [mask-image:radial-gradient(ellipse_at_center,black,transparent_72%)]" />
+
+      <p className="sr-only" role="status" aria-live="polite">
+        {settled} dari {total} sumber selesai. {status.comments}. {status.summary}.
+      </p>
 
       <div className="relative mx-auto flex max-w-xl flex-col items-center text-center">
         <span className="inline-flex items-center gap-2 rounded-full border border-border bg-surface px-3 py-1 text-[12px] font-medium text-muted-foreground">
@@ -90,6 +94,11 @@ export function SearchLoading({
           Kami sedang membaca postingan, balasan, dan sinyal lain tentang{" "}
           <span className="font-medium text-foreground">“{snapshot.search.query}”</span>.
         </p>
+        {stale ? (
+          <p role="status" className="mt-3 text-[12px] font-medium text-warning">
+            Koneksi terputus. Mencoba lagi…
+          </p>
+        ) : null}
 
         <div className="relative mt-8 grid size-56 place-items-center sm:size-64" aria-hidden="true">
           {[0, 1, 2].map((index) => (
@@ -107,6 +116,7 @@ export function SearchLoading({
           {!isMobile ? snapshot.sources.slice(0, 8).map((source, index) => (
             <span
               key={source.platform}
+              data-ring-slot={index}
               className="absolute grid size-9 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-xl border border-border bg-surface shadow-card"
               style={RING_POSITIONS[index]}
             >
@@ -116,7 +126,7 @@ export function SearchLoading({
         </div>
 
         {isMobile ? (
-          <div className="mt-6 grid w-full grid-cols-4 gap-2">
+          <div aria-hidden="true" className="mt-6 grid w-full grid-cols-4 gap-2">
             {snapshot.sources.slice(0, 8).map((source) => (
               <div key={source.platform} className="flex flex-col items-center gap-1 rounded-xl border border-border bg-surface-subtle px-1 py-2">
                 <PlatformTile platform={source.platform} size={22} />
@@ -131,21 +141,23 @@ export function SearchLoading({
             <p className="text-[13px] font-medium text-foreground">{settled} dari {total} sumber selesai</p>
             <p className="text-[12px] tabular-nums text-muted-foreground">{elapsed === null ? "…" : `${elapsed} dtk`}</p>
           </div>
-          <div
-            role="progressbar"
-            aria-label="Sumber selesai"
-            aria-valuemin={0}
-            aria-valuemax={total}
-            aria-valuenow={settled}
-            className="mt-2 h-2 overflow-hidden rounded-full bg-surface-subtle"
-          >
-            <motion.div
-              className="h-full rounded-full bg-primary"
-              initial={false}
-              animate={{ width: `${total === 0 ? 0 : (settled / total) * 100}%` }}
-              transition={reduce ? { duration: 0 } : { type: "spring", stiffness: 120, damping: 22 }}
-            />
-          </div>
+          {total > 0 ? (
+            <div
+              role="progressbar"
+              aria-label="Sumber selesai"
+              aria-valuemin={0}
+              aria-valuemax={total}
+              aria-valuenow={settled}
+              className="mt-2 h-2 overflow-hidden rounded-full bg-surface-subtle"
+            >
+              <motion.div
+                className="h-full rounded-full bg-primary"
+                initial={false}
+                animate={{ width: `${(settled / total) * 100}%` }}
+                transition={reduce ? { duration: 0 } : { type: "spring", stiffness: 120, damping: 22 }}
+              />
+            </div>
+          ) : null}
         </div>
 
         <ol className="mt-7 grid w-full gap-2 text-left sm:grid-cols-3">

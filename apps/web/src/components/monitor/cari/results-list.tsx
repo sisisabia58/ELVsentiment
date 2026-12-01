@@ -66,6 +66,7 @@ function ResultCard(props: {
   citation: LocalCitation | null;
   onReview?: ReviewResult;
   index: number;
+  reveal: boolean;
 }) {
   const reduceMotion = useReducedMotion();
   const result = props.result;
@@ -91,9 +92,13 @@ function ResultCard(props: {
     <motion.article
       id={`hasil-${result.id}`}
       tabIndex={-1}
-      initial={reduceMotion ? false : { opacity: 0, y: 6 }}
+      data-reveal={props.reveal ? "true" : "false"}
+      initial={reduceMotion || !props.reveal ? false : { opacity: 0, y: 6 }}
       animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: reduceMotion ? 0 : 0.24, delay: reduceMotion ? 0 : Math.min(props.index * 0.024, 0.24) }}
+      transition={{
+        duration: reduceMotion ? 0 : 0.24,
+        delay: reduceMotion || !props.reveal ? 0 : Math.min(props.index * 0.024, 0.24),
+      }}
       className="min-w-0 px-3 py-4 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary sm:px-5 sm:py-5"
     >
       <PostPreview
@@ -267,8 +272,15 @@ export function ResultsList(props: {
   moreActions?: MoreSourceActions;
   onReview?: ReviewResult;
   now?: Date;
+  reveal?: boolean;
 }) {
   const [platform, setPlatform] = useState<string | null>(null);
+  const [revealed, setRevealed] = useState(false);
+  useEffect(() => {
+    const frame = requestAnimationFrame(() => setRevealed(true));
+    return () => cancelAnimationFrame(frame);
+  }, []);
+  const reveal = (props.reveal ?? true) && !revealed;
   const [citation, setCitation] = useState<LocalCitation | null>(null);
   const handledHash = useRef("");
   const returnLink = useRef<HTMLAnchorElement | null>(null);
@@ -397,6 +409,7 @@ export function ResultsList(props: {
             <ResultCard
               key={result.id}
               index={index}
+              reveal={reveal}
               result={result}
               comments={props.commentsByResult[result.id] ?? []}
               now={now}

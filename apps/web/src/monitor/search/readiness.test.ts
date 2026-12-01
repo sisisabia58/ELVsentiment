@@ -24,6 +24,16 @@ describe("cari readiness", () => {
     expect(cariReadiness({ ...base, status: "failed", commentStatus: "pending" }).phase).toBe("final");
   });
 
+  it("treats a failed search as terminal on mobile before the summary settles", () => {
+    expect(cariReadiness({
+      ...base,
+      status: "failed",
+      commentStatus: "pending",
+      summaryStatus: "pending",
+      isMobile: true,
+    }).phase).toBe("final");
+  });
+
   it("waits for comments on a successful search", () => {
     expect(cariReadiness({ ...base, status: "succeeded", commentStatus: "running" }).phase).toBe("loading");
   });

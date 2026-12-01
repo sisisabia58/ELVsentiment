@@ -8,7 +8,7 @@ const FINISHED = new Set(["succeeded", "partial", "failed"]);
 export function useSearchPoll(
   searchId: string,
   initialSnapshot: SearchSnapshot,
-  options: { intervalMs?: number; enabled?: boolean } = {},
+  options: { intervalMs?: number; enabled?: boolean; timeoutAt?: number | null } = {},
 ): {
   snapshot: SearchSnapshot;
   stale: boolean;
@@ -16,6 +16,7 @@ export function useSearchPoll(
 } {
   const intervalMs = options.intervalMs ?? 1000;
   const enabled = options.enabled ?? true;
+  const timeoutAt = options.timeoutAt ?? null;
   const [snapshot, setSnapshot] = useState(initialSnapshot);
   const [requested, setRequested] = useState(0);
   const [received, setReceived] = useState(0);
@@ -32,7 +33,8 @@ export function useSearchPoll(
     (question) => question.status === "queued" || question.status === "running",
   );
   const moreOpen = snapshot.sources.some((source) => source.more?.state === "pending");
-  const finished = FINISHED.has(snapshot.search.status) &&
+  const searchFinished = FINISHED.has(snapshot.search.status);
+  const finished = searchFinished &&
     snapshot.search.summaryStatus !== "running" && !questionOpen && !moreOpen;
 
   useEffect(() => {
@@ -40,6 +42,9 @@ export function useSearchPoll(
     let cancelled = false;
     let inFlight = false;
     const tick = async () => {
+      // The cap stops a running search, but a finished search still polls for
+      // a late summary, more sources, or questions.
+      if (timeoutAt !== null && Date.now() > timeoutAt && !searchFinished) return;
       if (inFlight) return;
       inFlight = true;
       try {
@@ -67,7 +72,7 @@ export function useSearchPoll(
       cancelled = true;
       clearInterval(timer);
     };
-  }, [searchId, intervalMs, enabled, finished, refreshing, requested]);
+  }, [searchId, intervalMs, enabled, timeoutAt, searchFinished, finished, refreshing, requested]);
 
   return { snapshot, stale, refresh };
 }

@@ -60,6 +60,8 @@ export function cariTimedOut(input: {
 
 export function isCariFinal(input: Pick<CariReadinessInput, "status" | "commentStatus" | "summaryStatus" | "legacyEvidence" | "aiEnabled" | "isMobile">): boolean {
   if (input.legacyEvidence) return true;
+  // Failed is terminal: never wait for comments or the summary, especially on mobile.
+  if (input.status === "failed") return true;
   const searchFinished = FINISHED_SEARCH.has(input.status);
   const commentsFinished = !["pending", "running"].includes(input.commentStatus ?? "skipped");
   const summaryFinished = SETTLED_SUMMARY.has(input.summaryStatus ?? "skipped");

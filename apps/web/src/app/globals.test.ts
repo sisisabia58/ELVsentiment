@@ -12,6 +12,10 @@ describe("globals.css", () => {
     expect(css).not.toContain("@media (prefers-color-scheme: dark)");
   });
 
+  it("leaves the result card reveal to Motion", () => {
+    expect(css).not.toContain('.cari-results article[id^="hasil-"]');
+  });
+
   it("lets dark utilities follow the system theme", () => {
     expect(css).not.toContain("@custom-variant dark (&:is(.dark *))");
   });
