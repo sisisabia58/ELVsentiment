@@ -59,6 +59,7 @@ async function DashboardBody({
   const outcome = collectionOutcome({ hasProject: true, ...collection });
   const model = dashboardFor(workspace, filters.rentang, source || undefined, now);
   const sourceState = sourceStateSummary(workspace.sources);
+  const hasOlderMentions = !source && model.range !== "90" && workspace.mentions.length > 0 && model.textMatch.candidates === 0;
 
   async function runNow(): Promise<{ ok: boolean; error?: string }> {
     "use server";
@@ -77,8 +78,8 @@ async function DashboardBody({
       source={source}
       outcome={outcome}
       lastSuccess={collection.lastCollectedAt}
-      pending={collection.pending}
-      failed={collection.failed}
+      pending={workspace.pending}
+      failed={workspace.failed}
       sourceState={sourceState}
       onRunNow={runNow}
       logout={<LogoutForm />}
@@ -104,6 +105,8 @@ async function DashboardBody({
       cariAiEnabled={workspace.cariAiEnabled}
       isAdmin={workspace.isAdmin}
       sources={[...new Set(workspace.mentions.map((mention) => mention.source))]}
+      triageEnabled={workspace.project.triageEnabled === true}
+      hasOlderMentions={hasOlderMentions}
     />
   );
 }

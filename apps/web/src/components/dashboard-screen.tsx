@@ -55,6 +55,8 @@ export function DashboardScreen(props: {
   cariAiEnabled?: boolean;
   isAdmin?: boolean;
   sources?: SourceId[];
+  triageEnabled?: boolean;
+  hasOlderMentions?: boolean;
 }) {
   const stale =
     props.collection !== null &&
@@ -171,6 +173,23 @@ export function DashboardScreen(props: {
                 </Link>
               ))}
             </div>
+            {props.hasOlderMentions ? (
+              <p className="text-sm text-muted-foreground">
+                Tidak ada sebutan dalam {range} hari. Coba{" "}
+                {(range === "7" ? ["30", "90"] : range === "30" ? ["7", "90"] : ["7", "30"]).map((item, index, list) => (
+                  <span key={item}>
+                    <Link
+                      className="inline-flex min-h-[44px] min-w-[44px] items-center font-medium text-primary"
+                      href={projectHref("/dasbor", projectId, { rentang: item, sumber: props.source || undefined })}
+                    >
+                      Coba {item} hari
+                    </Link>
+                    {index < list.length - 1 ? " atau " : ""}
+                  </span>
+                ))}
+                .
+              </p>
+            ) : null}
             {props.outcome === "none" ? (
               <EmptyState
                 title="Belum ada data."
@@ -280,7 +299,7 @@ export function DashboardScreen(props: {
             )}
             <Panel title="Status data">
               <p>{collectionSentence(props.outcome, props.lastSuccess ?? "")}</p>
-              <p className="mt-2">Menunggu penilaian {formatNumber(props.pending ?? 0)}</p>
+              <p className="mt-2">{props.triageEnabled ? "Menunggu tinjauan" : "Menunggu penilaian"} {formatNumber(props.pending ?? 0)}</p>
               {failureCopy ? <p>{failureCopy}</p> : null}
               {props.sourceLines && props.sourceLines.length > 0 ? (
                 props.sourceLines.map((line) => <p key={line}>{line}</p>)
