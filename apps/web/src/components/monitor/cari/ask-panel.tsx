@@ -134,8 +134,8 @@ export function AskPanel(props: {
   }
 
   return (
-    <section className="rounded-[14px] border border-border bg-surface p-4 shadow-card">
-      <h2 className="text-[15px] font-semibold text-foreground">Tanya hasil ini</h2>
+    <section className="rounded-[18px] border border-border bg-surface p-4 shadow-card sm:p-5">
+      <h2 className="font-heading text-base font-medium tracking-[-0.02em] text-foreground">Tanya hasil ini</h2>
       <p className="mt-1 text-[12.5px] text-muted-foreground">
         1 kredit per pertanyaan. Jawaban merujuk pada cuplikan unggahan dan balasan yang relevan.
       </p>
@@ -154,12 +154,12 @@ export function AskPanel(props: {
             id={`pertanyaan-${props.searchId}`}
             value={text}
             onChange={(event) => setText(event.target.value)}
-            className="h-11 min-w-0 flex-1 rounded-lg border border-border bg-background px-3 text-[14px] text-foreground"
+            className="h-11 min-w-0 flex-1 rounded-[10px] border border-border bg-background px-3 text-[14px] text-foreground"
           />
           <button
             type="submit"
             disabled={pending}
-            className="h-11 rounded-lg bg-primary px-4 text-[14px] font-medium text-primary-foreground disabled:opacity-60"
+            className="h-11 rounded-[10px] bg-primary px-4 text-[14px] font-medium text-primary-foreground disabled:opacity-60"
           >
             Kirim
           </button>
@@ -171,7 +171,7 @@ export function AskPanel(props: {
             <button
               key={suggestion}
               type="button"
-              className="min-h-11 min-w-11 rounded-full border border-border px-3 py-2 text-[12px] text-foreground"
+              className="min-h-11 min-w-11 rounded-[10px] border border-border px-3 py-2 text-[12px] text-foreground"
               onClick={() => setText(suggestion)}
             >
               {suggestion}
@@ -191,7 +191,7 @@ export function AskPanel(props: {
           const failed = item.status === "failed";
           const open = item.status === "queued" || item.status === "running";
           return (
-            <li key={item.id} className="rounded-lg border border-border px-3 py-3">
+            <li key={item.id} className="rounded-[12px] border border-border px-3 py-3">
               <p className="text-[13px] font-medium text-foreground">{item.question}</p>
               {open ? <p className="mt-1 text-[12.5px] text-muted-foreground">Menjawab…</p> : null}
               {failed ? (

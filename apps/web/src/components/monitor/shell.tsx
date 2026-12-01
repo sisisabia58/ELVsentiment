@@ -237,7 +237,7 @@ export function WorkspaceShell(props: {
       <a href="#konten" className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-2 focus:z-50 focus:flex focus:min-h-11 focus:items-center focus:rounded-md focus:bg-surface focus:px-3">
         Lewati ke konten
       </a>
-      <aside ref={desktopSidebar} className="sticky top-0 hidden h-dvh w-[248px] shrink-0 flex-col border-r border-border bg-surface lg:flex">
+      <aside ref={desktopSidebar} className="sticky top-0 hidden h-dvh w-[248px] shrink-0 flex-col border-r border-sidebar-border bg-sidebar lg:flex">
         <div className="flex h-(--workspace-header-height) shrink-0 items-center px-5">
           <Wordmark />
         </div>
@@ -246,7 +246,7 @@ export function WorkspaceShell(props: {
       </aside>
       <div className="flex min-w-0 flex-1 flex-col">
         <Dialog.Root open={open} onOpenChange={setOpen}>
-          <header className="flex h-(--workspace-header-height) min-w-0 items-center gap-2 border-b border-border bg-surface px-2 lg:hidden">
+          <header className="flex h-(--workspace-header-height) min-w-0 items-center gap-2 border-b border-sidebar-border bg-sidebar px-2 lg:hidden">
             <Dialog.Trigger ref={trigger} className="workspace-feedback grid size-11 shrink-0 place-items-center rounded-lg hover:bg-surface-subtle" aria-label="Buka menu navigasi">
               <Menu className="size-5" aria-hidden="true" />
             </Dialog.Trigger>
@@ -261,7 +261,7 @@ export function WorkspaceShell(props: {
             <Dialog.Backdrop className="workspace-drawer-backdrop fixed inset-0 z-40 bg-slate-950/45 lg:hidden" />
             <Dialog.Popup
               finalFocus={drawerReturnFocus}
-              className="workspace-drawer fixed inset-y-0 left-0 z-50 flex w-[min(19rem,calc(100vw-2.75rem))] flex-col border-r border-border bg-surface shadow-float lg:hidden"
+              className="workspace-drawer fixed inset-y-0 left-0 z-50 flex w-[min(19rem,calc(100vw-2.75rem))] flex-col border-r border-sidebar-border bg-sidebar shadow-float lg:hidden"
             >
               <div className="flex h-(--workspace-header-height) shrink-0 items-center justify-between gap-2 px-3">
                 <Dialog.Title className="pl-2 text-base font-semibold tracking-tight">Menu navigasi</Dialog.Title>

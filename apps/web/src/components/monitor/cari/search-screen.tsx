@@ -1,7 +1,8 @@
 "use client";
 
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import Link from "next/link";
+import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { useRouter } from "next/navigation";
 import { ArrowRight, MessageSquareText, Search, Sparkles } from "lucide-react";
 import { projectHref } from "@/monitor/links";
@@ -14,6 +15,7 @@ import {
 } from "@/monitor/search/filters";
 import type { SearchSnapshot, SnapshotComment } from "@/monitor/search/load";
 import { LAUNCH_PLATFORMS, SEARCH_PLATFORM_NAME } from "@/monitor/search/platforms";
+import { CARI_RECHECK_MS, cariDeadline, cariReadiness, isCariFinal } from "@/monitor/search/readiness";
 import { monitorAsProjectAction, startMoreSourceAction, startSearchAction } from "@/app/cari/start-action";
 import { SearchForm, EXAMPLE_SEARCHES, type SearchFormInput } from "./search-form";
 import { HistoryList } from "./history-list";
@@ -26,6 +28,9 @@ import { ResultReviewDialog } from "./result-review-dialog";
 import { ResultsList } from "./results-list";
 import { elapsedSeconds } from "./snapshot-format";
 import { useSearchPoll } from "./use-search-poll";
+import { SearchLoading } from "./search-loading";
+import { SearchTimeout } from "./search-timeout";
+import { useIsMobile } from "./use-is-mobile";
 
 export type SearchHistoryRow = {
   id: string;
@@ -181,12 +186,21 @@ export function SearchDetail(props: {
   reviewProjectName?: string | null;
   activeProjectId?: string | null;
 }) {
+  const [mountedAt] = useState(() => Date.now());
+  const [recheckUntil, setRecheckUntil] = useState<number | null>(null);
+  const now = useNow(props.now);
+  const timeoutAt = recheckUntil ?? cariDeadline({
+    startedAt: props.initialSnapshot.search.startedAt,
+    mountedAt,
+  });
   const { snapshot, stale, refresh } = useSearchPoll(
     props.initialSnapshot.search.id,
     props.initialSnapshot,
+    { timeoutAt },
   );
   const router = useRouter();
-  const now = useNow(props.now);
+  const isMobile = useIsMobile();
+  const reduceMotion = useReducedMotion();
   const search = snapshot.search;
   const moreRequests = useRef(new Set<string>());
   const [moreBusy, setMoreBusy] = useState<string[]>([]);
@@ -227,23 +241,7 @@ export function SearchDetail(props: {
     }
   }
 
-  const detail = useRef<HTMLDivElement>(null);
   const stickySearch = useRef<HTMLDivElement>(null);
-
-  useLayoutEffect(() => {
-    const container = detail.current;
-    const form = stickySearch.current;
-    if (!container || !form) return;
-    const measure = () => container.style.setProperty(
-      "--cari-search-height",
-      `${form.getBoundingClientRect().height}px`,
-    );
-    measure();
-    if (typeof ResizeObserver === "undefined") return;
-    const observer = new ResizeObserver(measure);
-    observer.observe(form);
-    return () => observer.disconnect();
-  }, []);
 
   const [monitorError, setMonitorError] = useState<string | null>(null);
   const { start, starting, error } = useStartSearch();
@@ -261,6 +259,50 @@ export function SearchDetail(props: {
     setReviewOpen(true);
   }
   const aiEnabled = props.aiEnabled === true && !legacy;
+  const initialFinal = isCariFinal({
+    status: props.initialSnapshot.search.status,
+    commentStatus: props.initialSnapshot.search.commentStatus,
+    summaryStatus: props.initialSnapshot.search.summaryStatus,
+    legacyEvidence: props.initialSnapshot.search.legacyEvidence === true,
+    aiEnabled: props.aiEnabled === true && props.initialSnapshot.search.legacyEvidence !== true,
+    isMobile,
+  });
+  const readiness = cariReadiness({
+    status: search.status,
+    commentStatus: search.commentStatus,
+    summaryStatus: search.summaryStatus,
+    legacyEvidence: legacy,
+    aiEnabled,
+    isMobile,
+    initialFinal,
+    startedAt: search.startedAt,
+    mountedAt,
+    now: now.getTime(),
+    sources: snapshot.sources,
+    recheckUntil,
+  });
+
+  // AnimatePresence mounts the final tree after the loader exits, so measure
+  // and focus from the final tree's own mount instead of the phase change.
+  const measureFinal = useCallback((node: HTMLDivElement | null) => {
+    if (!node) return;
+    const form = stickySearch.current ?? node.querySelector<HTMLElement>(".cari-sticky-search");
+    if (!form) return;
+    const measure = () => node.style.setProperty(
+      "--cari-search-height",
+      `${form.getBoundingClientRect().height}px`,
+    );
+    measure();
+    if (typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(measure);
+    observer.observe(form);
+    return () => observer.disconnect();
+  }, []);
+
+  const focusFinalHeading = useCallback((node: HTMLHeadingElement | null) => {
+    node?.focus({ preventScroll: true });
+  }, []);
+
   const done = snapshot.totals.done;
   const total = snapshot.totals.sources;
   const elapsed = elapsedSeconds(snapshot, now);
@@ -288,8 +330,8 @@ export function SearchDetail(props: {
     </button>
   );
 
-  return (
-    <div ref={detail} className="cari-search-detail mt-5 min-w-0">
+  const finalView = (
+    <div ref={measureFinal} className="cari-search-detail mt-5 min-w-0">
       {/* The mobile workspace header scrolls with the page. */}
       <div ref={stickySearch} className="cari-sticky-search sticky top-[env(safe-area-inset-top,0px)] z-30 mb-4">
         <SearchForm
@@ -306,11 +348,12 @@ export function SearchDetail(props: {
           </p>
         ) : null}
       </div>
-      <section className="min-w-0 rounded-xl bg-surface p-4 shadow-card sm:p-5">
+      <section className="min-w-0 rounded-[18px] border border-border bg-surface p-4 shadow-card sm:p-5">
         <div className="flex min-w-0 items-start gap-2.5">
           <span aria-hidden="true" className="shrink-0 font-mono font-semibold text-primary">$</span>
           <div className="min-w-0">
-            <h1 className="wrap-anywhere text-base font-semibold tracking-tight sm:text-lg">cari &quot;{search.query}&quot;</h1>
+            <h1 ref={focusFinalHeading} tabIndex={-1} className="wrap-anywhere font-heading text-lg font-medium tracking-[-0.02em] outline-none sm:text-xl">cari &quot;{search.query}&quot;</h1>
+            <p className="sr-only" role="status">Hasil pencarian siap</p>
             <p className="mt-1 wrap-anywhere text-sm text-muted-foreground">{filterSummary(search.filters)}</p>
           </div>
         </div>
@@ -367,7 +410,7 @@ export function SearchDetail(props: {
         </p>
       ) : null}
       {legacy ? (
-        <div className="mt-5 rounded-[14px] border border-border bg-surface px-5 py-4 text-[13px]">
+        <div className="mt-5 rounded-[18px] border border-border bg-surface px-5 py-4 text-[13px]">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <p className="text-muted-foreground">
               {snapshot.results.length > 0
@@ -382,7 +425,7 @@ export function SearchDetail(props: {
         <ProgressPanel key={search.id} snapshot={snapshot} now={now} aiEnabled={aiEnabled} moreActions={moreActions} />
       </div>
       {!legacy && !running && !failureCopy && snapshot.results.length === 0 ? (
-        <p className="mt-5 rounded-[14px] border border-border bg-surface px-5 py-4 text-[13px] text-muted-foreground">
+        <p className="mt-5 rounded-[18px] border border-border bg-surface px-5 py-4 text-[13px] text-muted-foreground">
           Tidak ada hasil yang cocok dengan kata kunci.
         </p>
       ) : null}
@@ -411,6 +454,50 @@ export function SearchDetail(props: {
       ) : null}
     </div>
   );
+
+  return (
+    <AnimatePresence mode="wait" initial={false}>
+      {readiness.phase === "loading" ? (
+        <motion.div
+          key="loading"
+          initial={false}
+          animate={{ opacity: 1 }}
+          exit={reduceMotion ? undefined : { opacity: 0, scale: 0.99 }}
+          transition={{ duration: reduceMotion ? 0 : 0.22 }}
+        >
+          <SearchLoading snapshot={snapshot} now={now} isMobile={isMobile} stale={stale} />
+        </motion.div>
+      ) : readiness.phase === "timeout" ? (
+        <motion.div
+          key="timeout"
+          initial={reduceMotion ? false : { opacity: 0, y: 8 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: reduceMotion ? 0 : 0.3 }}
+        >
+          <SearchTimeout
+            query={search.query}
+            sources={snapshot.sources}
+            error={error}
+            rerunning={starting}
+            onRecheck={() => {
+              setRecheckUntil(Date.now() + CARI_RECHECK_MS);
+              refresh();
+            }}
+            onRerun={() => void start({ query: search.query, filters: search.filters })}
+          />
+        </motion.div>
+      ) : (
+        <motion.div
+          key="final"
+          initial={reduceMotion ? false : { opacity: 0, y: 8 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: reduceMotion ? 0 : 0.36 }}
+        >
+          {finalView}
+        </motion.div>
+      )}
+    </AnimatePresence>
+  );
 }
 
 export function SearchScreen(props: { history: SearchHistoryRow[]; now: string; aiEnabled?: boolean }) {
@@ -428,10 +515,10 @@ export function SearchScreen(props: { history: SearchHistoryRow[]; now: string; 
           <Search className="size-3.5 shrink-0" aria-hidden="true" />
           Hingga {LAUNCH_PLATFORMS.length} sumber · hasil dalam ±30 detik
         </span>
-        <h2 className="mt-2 text-2xl font-semibold leading-tight tracking-tight text-foreground md:text-4xl">
+        <h2 className="mt-3 font-heading text-3xl font-medium leading-[1.05] tracking-[-0.03em] text-foreground md:text-[44px]">
           Apa kata orang tentang merek Anda?
         </h2>
-        <p className="mt-2 max-w-xl leading-6 text-muted-foreground">
+        <p className="mt-3 max-w-xl text-[15px] leading-6 text-muted-foreground">
           {aiEnabled
             ? "Ketik merek, produk, atau topik. Kami mencari di media sosial dan web sekarang juga, lalu merangkum apa yang dibicarakan — lengkap dengan kutipan aslinya."
             : "Ketik merek, produk, atau topik. Kami mencari di media sosial dan web, lalu menampilkan hasilnya."}
@@ -456,7 +543,7 @@ export function SearchScreen(props: { history: SearchHistoryRow[]; now: string; 
               type="button"
               disabled={starting}
               onClick={() => void startExample(example.query)}
-              className="workspace-feedback group flex min-h-11 min-w-0 items-center gap-3 rounded-xl bg-surface px-3 py-2.5 text-left shadow-card hover:bg-info-bg disabled:opacity-60"
+              className="workspace-feedback group flex min-h-11 min-w-0 items-center gap-3 rounded-[16px] border border-border bg-surface px-3 py-2.5 text-left shadow-card hover:bg-info-bg disabled:opacity-60"
             >
               <PlatformTile platform={LAUNCH_PLATFORMS[index] ?? "threads"} size={32} />
               <span className="min-w-0 flex-1">
@@ -491,7 +578,7 @@ export function SearchScreen(props: { history: SearchHistoryRow[]; now: string; 
           ].map((panel) => {
             const Icon = panel.icon;
             return (
-              <div key={panel.title} className="min-w-0 rounded-xl bg-surface-subtle p-4">
+              <div key={panel.title} className="min-w-0 rounded-[16px] border border-border/70 bg-surface-subtle p-4">
                 <span className="grid h-8 w-8 place-items-center rounded-lg bg-info-bg text-primary">
                   <Icon className="size-4" aria-hidden="true" />
                 </span>

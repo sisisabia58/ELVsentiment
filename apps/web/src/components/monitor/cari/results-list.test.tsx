@@ -65,6 +65,17 @@ const comments = {
 };
 
 describe("ResultsList", () => {
+  it("marks cards for a first-render reveal only", () => {
+    const { rerender } = render(
+      <ResultsList results={[result({})]} commentsByResult={{}} sortMode="relevance" reveal />,
+    );
+    expect(document.querySelector("[data-reveal]")?.getAttribute("data-reveal")).toBe("true");
+    rerender(
+      <ResultsList results={[result({})]} commentsByResult={{}} sortMode="relevance" reveal={false} />,
+    );
+    expect(document.querySelector("[data-reveal]")?.getAttribute("data-reveal")).toBe("false");
+  });
+
   it("original post link names its platform and preserves local citations", () => {
     render(
       <ResultsList

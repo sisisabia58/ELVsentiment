@@ -2,6 +2,7 @@
 
 import { Component, createRef, useEffect, useRef, useState, type ReactNode } from "react";
 import { ArrowUpRight, ChevronDown, Heart, ListChecks, MessageSquareText } from "lucide-react";
+import { motion, useReducedMotion } from "motion/react";
 import { cn } from "cn";
 import { formatRelative } from "@/monitor/format";
 import { isNativePantauResult } from "@/monitor/search/feature";
@@ -31,23 +32,23 @@ function Engagement(props: { result: SnapshotResult }) {
   return (
     <div className="flex flex-wrap items-center gap-1.5 text-[12px] text-muted-foreground">
       {result.views != null ? (
-        <span className="rounded-md bg-surface-subtle px-1.5 py-0.5">{formatCompact(result.views)} tayangan</span>
+        <span className="rounded-[10px] bg-surface-subtle px-1.5 py-0.5">{formatCompact(result.views)} tayangan</span>
       ) : null}
       {result.likes != null ? (
-        <span className="inline-flex items-center gap-1 rounded-md bg-surface-subtle px-1.5 py-0.5">
+        <span className="inline-flex items-center gap-1 rounded-[10px] bg-surface-subtle px-1.5 py-0.5">
           <Heart className="size-3" aria-hidden="true" />
           <span className="sr-only">Suka: </span>
           <span>{formatCompact(result.likes)}</span>
         </span>
       ) : null}
       {collected && replies != null ? (
-        <span className="rounded-md bg-surface-subtle px-1.5 py-0.5">{formatCompact(replies)} balasan</span>
+        <span className="rounded-[10px] bg-surface-subtle px-1.5 py-0.5">{formatCompact(replies)} balasan</span>
       ) : null}
       {!collected && replies != null && replies > 0 ? (
-        <span className="rounded-md bg-surface-subtle px-1.5 py-0.5">Balasan tidak diambil</span>
+        <span className="rounded-[10px] bg-surface-subtle px-1.5 py-0.5">Balasan tidak diambil</span>
       ) : null}
       {result.shares != null ? (
-        <span className="rounded-md bg-surface-subtle px-1.5 py-0.5">{formatCompact(result.shares)} bagikan</span>
+        <span className="rounded-[10px] bg-surface-subtle px-1.5 py-0.5">{formatCompact(result.shares)} bagikan</span>
       ) : null}
     </div>
   );
@@ -64,7 +65,10 @@ function ResultCard(props: {
   showPlatform: boolean;
   citation: LocalCitation | null;
   onReview?: ReviewResult;
+  index: number;
+  reveal: boolean;
 }) {
+  const reduceMotion = useReducedMotion();
   const result = props.result;
   const [failedThumbnail, setFailedThumbnail] = useState<string | null>(null);
   const [disclosure, setDisclosure] = useState({ citation: props.citation, open: Boolean(props.citation) });
@@ -85,7 +89,18 @@ function ResultCard(props: {
   const PostPreview = href ? "a" : "div";
 
   return (
-    <article id={`hasil-${result.id}`} tabIndex={-1} className="min-w-0 px-3 py-4 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary sm:px-5 sm:py-5">
+    <motion.article
+      id={`hasil-${result.id}`}
+      tabIndex={-1}
+      data-reveal={props.reveal ? "true" : "false"}
+      initial={reduceMotion || !props.reveal ? false : { opacity: 0, y: 6 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{
+        duration: reduceMotion ? 0 : 0.24,
+        delay: reduceMotion || !props.reveal ? 0 : Math.min(props.index * 0.024, 0.24),
+      }}
+      className="min-w-0 px-3 py-4 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary sm:px-5 sm:py-5"
+    >
       <PostPreview
         className={cn("grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-start gap-x-3 gap-y-2.5 rounded-lg sm:gap-x-4",
           href && "group focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary")}
@@ -97,18 +112,18 @@ function ResultCard(props: {
       >
         <div className="min-w-0">
           <h3 className={cn(
-            "line-clamp-4 wrap-anywhere text-base font-semibold leading-snug text-foreground",
+            "line-clamp-4 wrap-anywhere font-heading text-[16px] font-medium leading-snug tracking-[-0.01em] text-foreground",
             href && "group-hover:text-primary",
           )}>
             {heading}
           </h3>
           {result.title && result.text && result.text !== result.title ? (
-            <p className="mt-1.5 line-clamp-3 wrap-anywhere text-sm leading-relaxed text-foreground/80">
+            <p className="mt-1.5 line-clamp-3 wrap-anywhere text-[15px] leading-6 text-foreground/80">
               {result.text}
             </p>
           ) : null}
         </div>
-        <div className="relative size-16 shrink-0 overflow-hidden rounded-lg bg-surface-subtle sm:size-24">
+        <div className="relative size-16 shrink-0 overflow-hidden rounded-[14px] border border-border bg-surface-subtle sm:size-24">
           {result.thumbnailUrl && result.thumbnailUrl !== failedThumbnail ? (
             <>
               {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -173,7 +188,7 @@ function ResultCard(props: {
         </button>
       ) : null}
       {comments.length > 0 ? (
-        <div className="mt-3 rounded-lg bg-surface-subtle/75" aria-label="Contoh balasan teratas, bukan semua komentar">
+        <div className="mt-3 rounded-[12px] bg-surface-subtle" aria-label="Contoh balasan teratas, bukan semua komentar">
           <p className="flex items-center gap-1.5 px-3 pt-3 text-xs font-semibold text-muted-foreground">
             <MessageSquareText className="size-3.5" aria-hidden="true" />
             BALASAN TERATAS
@@ -208,7 +223,7 @@ function ResultCard(props: {
           ) : null}
         </div>
       ) : null}
-    </article>
+    </motion.article>
   );
 }
 
@@ -257,8 +272,15 @@ export function ResultsList(props: {
   moreActions?: MoreSourceActions;
   onReview?: ReviewResult;
   now?: Date;
+  reveal?: boolean;
 }) {
   const [platform, setPlatform] = useState<string | null>(null);
+  const [revealed, setRevealed] = useState(false);
+  useEffect(() => {
+    const frame = requestAnimationFrame(() => setRevealed(true));
+    return () => cancelAnimationFrame(frame);
+  }, []);
+  const reveal = (props.reveal ?? true) && !revealed;
   const [citation, setCitation] = useState<LocalCitation | null>(null);
   const handledHash = useRef("");
   const returnLink = useRef<HTMLAnchorElement | null>(null);
@@ -332,9 +354,9 @@ export function ResultsList(props: {
   const visible = selected?.rows ?? props.results;
 
   return (
-    <section className="min-w-0 rounded-xl border border-border bg-surface shadow-card">
+    <section className="min-w-0 rounded-[20px] border border-border bg-surface shadow-card">
       <header className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 px-3 pt-4 sm:px-5">
-        <h2 className="text-base font-semibold text-foreground">Hasil</h2>
+        <h2 className="font-heading text-lg font-medium tracking-[-0.02em] text-foreground">Hasil</h2>
         <span className="text-[12px] text-muted-foreground">{SORT_LABEL[props.sortMode]}</span>
       </header>
       <div className="flex flex-wrap gap-1.5 px-3 py-3 sm:px-5">
@@ -343,7 +365,7 @@ export function ResultsList(props: {
           aria-pressed={platform === null}
           onClick={() => selectPlatform(null)}
           className={cn(
-            "workspace-feedback min-h-11 min-w-11 rounded-full border border-transparent px-3 text-xs font-medium",
+            "workspace-feedback min-h-11 min-w-11 rounded-[10px] border border-transparent px-3 text-xs font-medium",
             platform === null ? "bg-primary text-primary-foreground" : "border-border hover:bg-surface-subtle",
           )}
         >
@@ -356,7 +378,7 @@ export function ResultsList(props: {
             aria-pressed={platform === group.key}
             onClick={() => selectPlatform(group.key)}
             className={cn(
-              "workspace-feedback flex min-h-11 min-w-11 items-center gap-1.5 rounded-full border border-transparent px-3 text-xs font-medium",
+              "workspace-feedback flex min-h-11 min-w-11 items-center gap-1.5 rounded-[10px] border border-transparent px-3 text-xs font-medium",
               platform === group.key ? "bg-primary text-primary-foreground" : "border-border hover:bg-surface-subtle",
             )}
           >
@@ -383,9 +405,11 @@ export function ResultsList(props: {
           </div>
         ) : null}
         <ResultFeed results={props.results} platform={platform}>
-          {visible.map((result) => (
+          {visible.map((result, index) => (
             <ResultCard
               key={result.id}
+              index={index}
+              reveal={reveal}
               result={result}
               comments={props.commentsByResult[result.id] ?? []}
               now={now}
