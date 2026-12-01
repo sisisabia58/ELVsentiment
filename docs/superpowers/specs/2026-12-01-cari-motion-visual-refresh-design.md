@@ -109,13 +109,19 @@ Blue stays the brand/action colour. Warm neutrals replace the cool slate surface
 
 ### State model
 
-- `finalReady` when the search status is `succeeded`, `partial`, or `failed`, **and** comment status is not `pending`/`running` (or is absent). The AI summary may still be `running`; it fills into its already-reserved final column.
+- `finalReady` when:
+  - the search status is `failed` (terminal: bypass comments entirely), **or**
+  - the search status is `succeeded`/`partial` **and** comment status is not `pending`/`running` (or is absent), **and**
+  - on viewports below 1024px, the AI summary is settled (`done`, `failed`, `skipped`, `insufficient`) as well. Desktop can open the final two-column layout while the summary fills its fixed 340px column.
 - `legacyEvidence` searches bypass the loader and render the final view immediately.
-- If the initial snapshot is already final, render final immediately.
-- Minimum loader display: **800ms** from mount, so a fast search does not flash.
-- Hard cap: **90s**. If the search/comments are still not settled, replace the loader with a clear “Pencarian masih berjalan” state and a retry/back action; never spin forever.
+- If the initial snapshot is already final, render final immediately (subject to the mobile summary rule).
+- Minimum loader display: **800ms** from mount, so a fast search does not flash. This applies only to fresh searches.
+- Hard cap: **90s from `search.startedAt`**. If the search/comments (and summary on mobile) are still not settled, replace the loader with a terminal “Pencarian terlalu lama” state and actions. Never spin forever.
+- Opening an old running search whose `startedAt` is already past the cap shows the cap state immediately; no second 90s wait.
 - Polling failure shows a “Koneksi terputus. Mencoba lagi…” line inside the loader; the cap still applies.
-- If the search fails, settle to the existing error state after the loader exits.
+- If the search fails, settle to the existing error state after the minimum display; no waiting for comments and no later reply blocks.
+- The 90s cap is a hard stop for polling. “Periksa lagi” resumes polling the **same** search without spending a new credit; “Cari ulang” starts a new search and must state that it uses a credit.
+
 
 ### Loading screen
 
@@ -123,10 +129,18 @@ Blue stays the brand/action colour. Warm neutrals replace the cool slate surface
 - Warm paper background with a very subtle dot/grain radial texture (CSS only).
 - Header: Funnel Display “Mendengarkan percakapan…” with the query in a warm pill beneath it.
 - Centre: a 120–160px sonar mark; three rings pulse slowly; source tiles (Threads, Instagram, TikTok, X, YouTube, Facebook, Reddit, LinkedIn) sit around it and spring in as their state becomes answered/failed. On mobile, a 4×2 tile grid below the sonar.
-- Real step rail below: “Mencari sumber”, “Membaca balasan”, “Menyusun ringkasan”, each with live status and a check when done. Summary can remain “Menyusun…” while the final view opens.
-- Real progress bar from `done / total` and elapsed seconds. No fabricated percentage.
+- Real step rail below: “Mencari sumber”, “Membaca balasan”, “Menyusun ringkasan”, each with live status and a check when done. Summary can remain “Menyusun…” while the final view opens on desktop.
+- Real progress bar from **settled sources** (`answered + failed + unavailable`) so a partial search reaches completion. The receipt keeps the honest “N dari M sumber menjawab” count; the bar’s accessible label says “selesai”, not “menjawab”.
+- Elapsed seconds from `startedAt`. No fabricated percentage.
 - A compact source list shows each source’s state and result count; failed sources use the warning colour and text.
 - No result skeletons, no result cards.
+
+### Timeout state
+
+- Terminal screen, not a degraded result layout: warm paper, the query, “Pencarian terlalu lama”, the last known source/step state, “Periksa lagi” (same search, no new credit), and “Cari ulang” (new search, credit notice).
+- No result cards are shown from the timed-out attempt.
+- “Periksa lagi” resumes polling and re-arms the loader for one more short window; it does not create a new search.
+
 
 ### Motion
 
@@ -134,7 +148,7 @@ Blue stays the brand/action colour. Warm neutrals replace the cool slate surface
 - Loader: sonar rings 2.4s ease-in-out loop; source tiles spring in at 20ms stagger; step checks scale/fade 180ms; progress bar spring 400ms.
 - Loading → final: `AnimatePresence mode="wait"`; loader exits 220ms (opacity/scale 0.98), final enters 360ms (opacity + 8px rise).
 - Final cards: 24ms stagger on first final render only; no re-stagger on poll or summary update.
-- Summary card: reserved space; content crossfades in place, no height/layout jump.
+- Summary card: desktop reserves the fixed 340px column and crossfades content in place; mobile waits for the summary before entering the final layout, so the card never grows above the results.
 - Use transform/opacity only for continuous motion; no canvas/WebGL.
 - `prefers-reduced-motion`: no pulse/spring/stagger; static rings, instant progress changes, 0ms transitions. All state remains visible as text.
 
