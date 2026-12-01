@@ -15,7 +15,7 @@ import {
 } from "@/monitor/search/filters";
 import type { SearchSnapshot, SnapshotComment } from "@/monitor/search/load";
 import { LAUNCH_PLATFORMS, SEARCH_PLATFORM_NAME } from "@/monitor/search/platforms";
-import { CARI_RECHECK_MS, cariReadiness, isCariFinal } from "@/monitor/search/readiness";
+import { CARI_RECHECK_MS, cariReadiness, cariTimedOut, isCariFinal } from "@/monitor/search/readiness";
 import { monitorAsProjectAction, startMoreSourceAction, startSearchAction } from "@/app/cari/start-action";
 import { SearchForm, EXAMPLE_SEARCHES, type SearchFormInput } from "./search-form";
 import { HistoryList } from "./history-list";
@@ -186,18 +186,23 @@ export function SearchDetail(props: {
   reviewProjectName?: string | null;
   activeProjectId?: string | null;
 }) {
-  const [polling, setPolling] = useState(true);
+  const [mountedAt] = useState(() => Date.now());
+  const [recheckUntil, setRecheckUntil] = useState<number | null>(null);
+  const now = useNow(props.now);
+  const timedOut = cariTimedOut({
+    startedAt: props.initialSnapshot.search.startedAt,
+    mountedAt,
+    now: now.getTime(),
+    recheckUntil,
+  });
   const { snapshot, stale, refresh } = useSearchPoll(
     props.initialSnapshot.search.id,
     props.initialSnapshot,
-    { enabled: polling },
+    { enabled: !timedOut },
   );
   const router = useRouter();
-  const now = useNow(props.now);
   const isMobile = useIsMobile();
-  const [mountedAt] = useState(() => Date.now());
-  const [recheckUntil, setRecheckUntil] = useState<number | null>(null);
-  const [didFocusResults, setDidFocusResults] = useState(false);
+  const focusPhase = useRef<string | null>(null);
   const finalHeading = useRef<HTMLHeadingElement>(null);
   const reduceMotion = useReducedMotion();
   const search = snapshot.search;
@@ -283,14 +288,14 @@ export function SearchDetail(props: {
   });
 
   useEffect(() => {
-    if (readiness.phase === "timeout") setPolling(false);
-  }, [readiness.phase]);
-
-  useEffect(() => {
-    if (readiness.phase !== "final" || didFocusResults) return;
+    if (readiness.phase !== "final") {
+      focusPhase.current = readiness.phase;
+      return;
+    }
+    if (focusPhase.current === "final") return;
+    focusPhase.current = "final";
     finalHeading.current?.focus({ preventScroll: true });
-    setDidFocusResults(true);
-  }, [readiness.phase, didFocusResults]);
+  }, [readiness.phase]);
 
   useLayoutEffect(() => {
     const container = detail.current;
@@ -483,7 +488,6 @@ export function SearchDetail(props: {
             rerunning={starting}
             onRecheck={() => {
               setRecheckUntil(Date.now() + CARI_RECHECK_MS);
-              setPolling(true);
               refresh();
             }}
             onRerun={() => void start({ query: search.query, filters: search.filters })}

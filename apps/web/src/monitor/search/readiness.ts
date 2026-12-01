@@ -36,6 +36,28 @@ export function settledSourceCount(sources: readonly { state: string }[]): numbe
   return sources.filter((source) => !UNFINISHED_SOURCE.has(source.state)).length;
 }
 
+export function cariDeadline(input: {
+  startedAt: string | null;
+  mountedAt: number;
+  recheckUntil?: number | null;
+  capMs?: number;
+}): number {
+  const capMs = input.capMs ?? CARI_CAP_MS;
+  const started = input.startedAt ? Date.parse(input.startedAt) : Number.NaN;
+  return input.recheckUntil
+    ?? (Number.isFinite(started) ? started + capMs : input.mountedAt + capMs);
+}
+
+export function cariTimedOut(input: {
+  startedAt: string | null;
+  mountedAt: number;
+  now: number;
+  recheckUntil?: number | null;
+  capMs?: number;
+}): boolean {
+  return input.now > cariDeadline(input);
+}
+
 export function isCariFinal(input: Pick<CariReadinessInput, "status" | "commentStatus" | "summaryStatus" | "legacyEvidence" | "aiEnabled" | "isMobile">): boolean {
   if (input.legacyEvidence) return true;
   const searchFinished = FINISHED_SEARCH.has(input.status);
@@ -64,10 +86,7 @@ export function cariReadiness(input: CariReadinessInput): CariReadiness {
     return { phase: "final", ...result };
   }
 
-  const capMs = input.capMs ?? CARI_CAP_MS;
-  const deadline = input.recheckUntil
-    ?? (Number.isFinite(started) ? started + capMs : input.mountedAt + capMs);
-  if (input.now > deadline) return { phase: "timeout", ...result };
+  if (cariTimedOut(input)) return { phase: "timeout", ...result };
 
   return { phase: "loading", ...result };
 }
