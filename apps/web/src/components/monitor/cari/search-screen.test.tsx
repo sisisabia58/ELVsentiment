@@ -215,6 +215,19 @@ describe("SearchDetail", () => {
     });
   });
 
+  it("moves focus to the result heading after the loader hands over", async () => {
+    vi.stubGlobal("matchMedia", () => ({ matches: false, addEventListener: vi.fn(), removeEventListener: vi.fn() }));
+    vi.stubGlobal("fetch", vi.fn(() => new Promise(() => {})));
+    const { rerender } = render(<SearchDetail initialSnapshot={snapshot()} />);
+    expect(screen.getByText("Mendengarkan percakapan…")).toBeTruthy();
+    rerender(<SearchDetail initialSnapshot={finishedSnapshot()} />);
+    await waitFor(() => expect(screen.getByText("antrean barayam ciledug tadi malem")).toBeTruthy());
+    await waitFor(() => {
+      expect(document.activeElement?.tagName).toBe("H1");
+      expect(document.activeElement?.textContent).toContain('cari "barayam"');
+    });
+  });
+
   it("shows the error for a failed search with comments pending", () => {
     const failed = finishedSnapshot();
     failed.search.status = "failed";

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { useRouter } from "next/navigation";
@@ -202,8 +202,6 @@ export function SearchDetail(props: {
   );
   const router = useRouter();
   const isMobile = useIsMobile();
-  const focusPhase = useRef<string | null>(null);
-  const finalHeading = useRef<HTMLHeadingElement>(null);
   const reduceMotion = useReducedMotion();
   const search = snapshot.search;
   const moreRequests = useRef(new Set<string>());
@@ -287,16 +285,6 @@ export function SearchDetail(props: {
     recheckUntil,
   });
 
-  useEffect(() => {
-    if (readiness.phase !== "final") {
-      focusPhase.current = readiness.phase;
-      return;
-    }
-    if (focusPhase.current === "final") return;
-    focusPhase.current = "final";
-    finalHeading.current?.focus({ preventScroll: true });
-  }, [readiness.phase]);
-
   useLayoutEffect(() => {
     const container = detail.current;
     const form = stickySearch.current;
@@ -311,6 +299,12 @@ export function SearchDetail(props: {
     observer.observe(form);
     return () => observer.disconnect();
   }, [readiness.phase]);
+
+  // AnimatePresence mounts the final tree after the loader exits, so focus
+  // from the mount itself instead of an effect that runs before it exists.
+  const focusFinalHeading = useCallback((node: HTMLHeadingElement | null) => {
+    node?.focus({ preventScroll: true });
+  }, []);
 
   const done = snapshot.totals.done;
   const total = snapshot.totals.sources;
@@ -361,7 +355,7 @@ export function SearchDetail(props: {
         <div className="flex min-w-0 items-start gap-2.5">
           <span aria-hidden="true" className="shrink-0 font-mono font-semibold text-primary">$</span>
           <div className="min-w-0">
-            <h1 ref={finalHeading} tabIndex={-1} className="wrap-anywhere font-heading text-lg font-medium tracking-[-0.02em] outline-none sm:text-xl">cari &quot;{search.query}&quot;</h1>
+            <h1 ref={focusFinalHeading} tabIndex={-1} className="wrap-anywhere font-heading text-lg font-medium tracking-[-0.02em] outline-none sm:text-xl">cari &quot;{search.query}&quot;</h1>
             <p className="mt-1 wrap-anywhere text-sm text-muted-foreground">{filterSummary(search.filters)}</p>
           </div>
         </div>
